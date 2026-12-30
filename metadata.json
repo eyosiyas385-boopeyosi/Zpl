@@ -1,0 +1,6 @@
+{
+  "name": "Zplay - Sports Betting & Casino",
+  "description": "Responsive Zplay sports betting and online casino web application featuring live odds, bet slip, tournaments, bonuses, crash games, slots catalog, wallet, and account management.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

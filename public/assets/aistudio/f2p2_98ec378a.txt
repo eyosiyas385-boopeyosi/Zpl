@@ -1,0 +1,880 @@
+<html style="--setting-primary-color: #46FDAB; --setting-background-color: #22232B; --setting-text-color-70: rgba(255, 255, 255, 0.7); --setting-text-color-05: rgba(255, 255, 255, 0.05); --setting-text-color-20: rgba(255, 255, 255, 0.2); --setting-text-color: #FFFFFF; --setting-amount-color: #FFFFFF; --setting-button-text-color: #000000; --primary-color: #892b25; --background-color-second: rgba(255, 255, 255, 0.6); --background-color: #ffffff; --card-background-color: #f5f5f5; --border-color: #f5f5f5; --text-on-primary-color: #090909; --text-color-10: rgba(36, 58, 111, 0.1); --text-color-20: rgba(36, 58, 111, 0.2); --text-color-40: rgba(36, 58, 111, 0.4); --placeholder-text-color: rgba(36, 58, 111, 0.6); --text-color: #243a6f; --button-text-color: #FFFFFF; --amount-color: #892b25; --divider-color: #efefef;"><head>
+    <script>
+    const RGSToken = "tkn";
+    const backToHomePMST = "RBackToHome";
+    const backToHomePMST2 = "rgs-redirect-url";
+    const gameChangePMST = "RGameChange";
+    const depositPMST = "RDeposit";
+    const rgsHeightChangePMST = "RHeight-change";
+    const loginPMST = "Login";
+    const scrollToTopPMST = "rgs-scrollto-top";
+    const gameidPMST = "gid";
+    const gameIdPMST = "gid";
+    const GameIdPMST = "gid";
+    const playModePMST = "plm";
+    const cashierUrlPMST = "dpu";
+    const mainDomainPMST = "hmu";
+</script>
+    
+<script>
+    const hasConversion = "False" === "true";
+    const logCycleId = "02ba61de-a9f9-4b69-884f-579ce029ca2f";
+    const sessionId = "3307825797";
+    const isReal = "True" === "True";
+    const apiBaseUrl = window.location.origin;
+
+    async function handleTriggerLowBalance({ iframeEl, canSandTriggerToPartnerFn, dtoSendToFrameFn, isB2BUpdate = false }) {
+        const _sendToFrame = (iframeEl, objectData) => {
+            iframeEl.contentWindow.postMessage(objectData, "*")
+        };
+
+        const _sendToPartner = (objectData) => {
+            window.parent.postMessage(objectData, "*");
+
+            if (window?.webkit?.messageHandlers?.RLowBalance) {
+                window.webkit.messageHandlers.RLowBalance.postMessage(objectData);
+            }
+        };
+
+        window.addEventListener("message", async (e) => {
+            if (isReal) {
+                let balance = e.data?.payload?.value;
+
+                if (canSandTriggerToPartnerFn && canSandTriggerToPartnerFn(e.data)) {
+                    _sendToPartner({ type: "RLowBalance" })
+                }
+
+                if (balance !== undefined && e.data.type === "OUpdateBalance") {
+                    if (isB2BUpdate) {
+                        const res = await fetch(`${apiBaseUrl}/BalancePush/PushBalance`, {
+                            headers: { 'Content-Type': 'application/json' },
+                            method: "POST",
+                            body: JSON.stringify({ sid: sessionId, bln: balance, ConvertBalance: hasConversion, LogCycleId: logCycleId }),
+                        });
+                    } else {
+                        if (hasConversion) {
+                            const res = await fetch(`${apiBaseUrl}/BalancePush/ConvertBalance`, {
+                                method: "POST",
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({ sid: sessionId, bln: balance, LogCycleId: logCycleId }),
+                            });
+                            const { err, bln } = await res.json();
+                            if (err === 1) {
+                                balance = bln
+                            }
+                        }
+
+                        if (dtoSendToFrameFn) {
+                            _sendToFrame(iframeEl, dtoSendToFrameFn(balance))
+                        }
+                    }
+                }
+            }
+        })
+    };
+</script>
+
+<script>
+    document.addEventListener("DOMContentLoaded", () => {
+        try {
+            const FONTS = {
+                0: "roboto",
+                1: "arial",
+                2: "impact",
+                3: "tahoma",
+                4: "trebuchet-ms",
+                5: "verdana",
+                6: "ms-sans-serif",
+                7: "courier-new",
+                8: "lucida-console",
+                9: "lucida-sans-unicode",
+                10: "georgia",
+                11: "times-new-roman",
+                12: "palatino-linotype",
+                13: "comic-sans-ms",
+                14: "iranian-sans",
+                15: "open-sans",
+            };
+
+            const id = 'in-game-panel-font-stylesheet';
+            const existingLink = document.getElementById(id);
+            if (existingLink) {
+                document.head.removeChild(existingLink);
+            }
+
+            const fontName = FONTS[model?.InGameWidgetInfo?.FontFamily] ?? FONTS[0];
+            const href = `${model?.InstanceInfo?.CdnUrl}/assets/fonts/${fontName}/font.css`;
+
+            const link = document.createElement('link');
+            link.id = id;
+            link.rel = 'preload';
+            link.as = 'style';
+            link.href = href;
+            link.onload = () => {
+                link.onload = null;
+                link.rel = 'stylesheet';
+            };
+
+            document.head.appendChild(link);
+        } catch (e) {
+            console.log(e);
+        }
+    });
+
+    async function getGameInfoById({ providerId, externalId }) {
+        const response = await fetch(`${apiBaseUrl}/LaunchInfo/GetGameIdName?providerId=${providerId}&externalId=${externalId}`, {
+            headers: {
+                Authorization: `Beare`
+            }
+        })
+        const text = await response.text();
+        return text ? JSON.parse(text) : {};
+    }
+</script>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", async () => {
+            if (!window.sharedModalManager) return;
+
+            const gamificationWidgetUrl = "https://rl-gamification-widget-api.provdigi.net";
+            const jwtToken = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJQYXJ0bmVySWRlbnRpdHkiOiIyNTM0ODE1NyIsIlBsYXllcklkIjoiMzY5MDE5MzgiLCJDdXJyZW5jeUlkIjoiRVRCIiwiUGxheWVyQ3VycmVuY3lJZCI6IkVUQiIsIkxhbmd1YWdlSWQiOiJlbiIsIm5iZiI6MTc5ODQ4NTc5NywiZXhwIjoxODAxMDc3Nzk3LCJpYXQiOjE3OTg0ODU3OTd9.ojhUlparo8x9-XZJ9YjDB3RjsJvgy19zibLY7kps4yg";
+            const languageId = "en" || "en";
+            const partnerIdentity = "25348157";
+
+            try {
+                const response = await fetch(`${gamificationWidgetUrl}/inGameWidget/PlayerPendingPrizeChoiceTournaments`, {
+                    headers: { Authorization: `Bearer ${jwtToken}`, LanguageId: languageId }
+                });
+                if (!response.ok) return;
+
+                const { hasError, data } = await response.json();
+                if (hasError !== false || !Array.isArray(data) || data.length === 0) return;
+
+                await window.sharedModalManager.prizeChoice({
+                    choices: data,
+                    jwtToken,
+                    languageId,
+                    partnerIdentity,
+                    gamificationWidgetUrl
+                });
+            } catch (e) {
+                console.error("Prize choice modal failed:", e);
+            }
+        });
+    </script>
+
+
+    <script src="https://cdn.launchdigi-z387t73p-alt69.click/assets/RGS/js/jquery-3.6.0.js" defer=""></script>
+    
+    <script src="https://cdn.launchdigi-z387t73p-alt69.click/assets/RGS/js/dayjs.min.js" defer=""></script>
+    <script src="https://rl-client.launchdigi-z387t73p-alt69.click/rl-ingamegamificationwidget-script/inGamePanel.iife.js" defer=""></script>
+    <script src="https://cdn.launchdigi-z387t73p-alt69.click/InGameWidget/sharedModals.js" defer=""></script>
+
+    <link rel="stylesheet" href="https://cdn.launchdigi-z387t73p-alt69.click/assets/RGS/css/mobile.css" as="style" onload="this.onload=null;this.rel='stylesheet'">
+    <noscript><link rel="stylesheet" href="https://cdn.launchdigi-z387t73p-alt69.click/assets/RGS/css/mobile.css"></noscript>
+
+    <link rel="stylesheet" href="https://cdn.launchdigi-z387t73p-alt69.click/assets/RGS/css/rgscontainer.css" as="style" onload="this.onload=null;this.rel='stylesheet'">
+    <noscript><link rel="stylesheet" href="https://cdn.launchdigi-z387t73p-alt69.click/assets/RGS/css/rgscontainer.css"></noscript>
+
+    <meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,viewport-fit=cover">
+    <link rel="icon" href="https://cdn.launchdigi-z387t73p-alt69.click/assets/RGS/img/favicon.ico" sizes="any">
+
+    <style>
+        #gameFrame {
+            display: block;
+            margin: auto;
+            position: relative;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+        }
+    </style>
+<link id="in-game-panel-font-stylesheet" rel="stylesheet" as="style" href="https://cdn.launchdigi-z387t73p-alt69.click/assets/fonts/roboto/font.css"></head>
+
+<body style="margin:0; padding:0; box-sizing:border-box">
+    
+
+<style type="text/css">
+    html, body {
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        background: #333;
+        overflow: hidden;
+    }
+
+    #spribeFrame {
+        width: 100vw;
+        height: 100%;
+    }
+</style>
+
+<iframe src="https://launch.spribegaming.com/games/launch/aviator?user=105345524&amp;token=9a28ed0ec1604ca690723db699234b36&amp;lang=en&amp;currency=ETB&amp;operator=winzabet&amp;return_url=https://launchdigi-z387t73p-alt69.click/Games/loading?url=https://zplaybet.xyz/en/lobby/fastgames/all/" id="spribeFrame" allowfullscreen="" frameborder="0" style="height: calc(100% - 44px);"></iframe>
+
+<script>
+
+const iframeId = document.getElementById('spribeFrame');
+// window.parent.postMessage({ type: 'rgs-height-change', height: 960 }, '*');
+
+handleTriggerLowBalance({
+        iframeEl: iframeId,
+        canSandTriggerToPartnerFn: () => false,
+    dtoSendToFrameFn: () => {
+        return { cmd: "ifc.update.balance" };
+    },
+})
+
+</script>
+    <div id="iSoftModal" style="display:none;">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        .popup {
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            position: fixed;
+            left: 0;
+            top: 0;
+            z-index: 4;
+        }
+
+        .popup_content {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            padding: 2em;
+            background-color: #28292C;
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            border-radius: 1em;
+            width: 43.125em;
+            font-family: 'Rubik', sans-serif;
+        }
+
+        .popup_text {
+            font-size: 1em;
+            line-height: 1.5;
+            color: rgba(255, 255, 255, 0.8);
+            margin-bottom: 1.5em;
+            letter-spacing: 0.02em;
+        }
+
+        .popup_actions {
+            display: flex;
+            align-items: center;
+            gap: 0.75em;
+        }
+
+        .popup_action {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid rgba(255, 255, 255, 0.8);
+            border-radius: 0.5em;
+            color: #fff;
+            font-size: 1em;
+            padding: 0.75em;
+            flex: 1 1 100%;
+            width: 100%;
+            background-color: transparent;
+            cursor: pointer;
+            font-family: inherit;
+            transition: all 0.2s linear;
+        }
+
+            .popup_action:hover {
+                opacity: 0.6;
+            }
+
+            .popup_action:active {
+                transform: scale(0.98);
+            }
+
+            .popup_action svg {
+                margin-right: 0.25em;
+            }
+
+        @media (max-width: 768px) {
+            .popup_content {
+                padding: 1em;
+                position: fixed;
+                width: calc(100% - 3em);
+            }
+
+            .popup_text {
+                font-size: 0.875em;
+            }
+
+            .popup_actions {
+                flex-direction: column;
+                gap: 0.5em;
+            }
+
+            .popup_action {
+                padding: 0.625em;
+            }
+        }
+    </style>
+    <div class="popup">
+        <div class="popup_content">
+            <p class="popup_text" id="isoft-modal-description">
+                In publishing and graphic design, Lorem ipsum is a placeholder text commonly used to demonstrate the visual
+                form of a document or a typeface without relying on meaningful content.
+            </p>
+            <div class="popup_actions">
+                <button type="button" id="isoft-continue-button" class="popup_action" style="display:none;">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M9.15 18.2C8.9 18.3667 8.64583 18.375 8.3875 18.225C8.12917 18.075 8 17.85 8 17.55V6.30001C8 6.00001 8.12917 5.77501 8.3875 5.62501C8.64583 5.47501 8.9 5.48334 9.15 5.65001L18 11.3C18.2333 11.45 18.35 11.6583 18.35 11.925C18.35 12.1917 18.2333 12.4 18 12.55L9.15 18.2ZM9.5 16.2L16.225 11.925L9.5 7.65001V16.2Z" fill="white"></path>
+                    </svg>
+                    Continue
+                </button>
+                <button type="button" id="isoft-history-button" class="popup_action" style="display:none;">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M11.925 21C9.5583 21 7.52914 20.2042 5.83747 18.6125C4.1458 17.0208 3.2083 15.0583 3.02497 12.725C3.0083 12.525 3.0708 12.35 3.21247 12.2C3.35414 12.05 3.5333 11.975 3.74997 11.975C3.94997 11.975 4.1208 12.0458 4.26247 12.1875C4.40414 12.3292 4.49164 12.5083 4.52497 12.725C4.7083 14.6417 5.49997 16.25 6.89997 17.55C8.29997 18.85 9.97497 19.5 11.925 19.5C14.0416 19.5 15.8333 18.7583 17.3 17.275C18.7666 15.7917 19.5 13.9917 19.5 11.875C19.5 9.80833 18.7583 8.0625 17.275 6.6375C15.7916 5.2125 14.0083 4.5 11.925 4.5C10.7916 4.5 9.72914 4.75833 8.73747 5.275C7.7458 5.79167 6.8833 6.475 6.14997 7.325H8.02497C8.24164 7.325 8.4208 7.39583 8.56247 7.5375C8.70414 7.67917 8.77497 7.85833 8.77497 8.075C8.77497 8.29167 8.70414 8.47083 8.56247 8.6125C8.4208 8.75417 8.24164 8.825 8.02497 8.825H4.29997C4.0833 8.825 3.90414 8.75417 3.76247 8.6125C3.6208 8.47083 3.54997 8.29167 3.54997 8.075V4.375C3.54997 4.15833 3.6208 3.97917 3.76247 3.8375C3.90414 3.69583 4.0833 3.625 4.29997 3.625C4.51664 3.625 4.6958 3.69583 4.83747 3.8375C4.97914 3.97917 5.04997 4.15833 5.04997 4.375V6.275C5.91664 5.25833 6.9458 4.45833 8.13747 3.875C9.32914 3.29167 10.5916 3 11.925 3C13.175 3 14.35 3.23333 15.45 3.7C16.55 4.16667 17.5125 4.80417 18.3375 5.6125C19.1625 6.42083 19.8125 7.36667 20.2875 8.45C20.7625 9.53333 21 10.7 21 11.95C21 13.2 20.7625 14.375 20.2875 15.475C19.8125 16.575 19.1625 17.5333 18.3375 18.35C17.5125 19.1667 16.55 19.8125 15.45 20.2875C14.35 20.7625 13.175 21 11.925 21ZM12.775 11.65L15.65 14.475C15.8 14.625 15.875 14.8042 15.875 15.0125C15.875 15.2208 15.8 15.4 15.65 15.55C15.5 15.7 15.325 15.775 15.125 15.775C14.925 15.775 14.75 15.7 14.6 15.55L11.5 12.5C11.4166 12.4167 11.3583 12.3292 11.325 12.2375C11.2916 12.1458 11.275 12.05 11.275 11.95V7.675C11.275 7.45833 11.3458 7.27917 11.4875 7.1375C11.6291 6.99583 11.8083 6.925 12.025 6.925C12.2416 6.925 12.4208 6.99583 12.5625 7.1375C12.7041 7.27917 12.775 7.45833 12.775 7.675V11.65Z" fill="white"></path>
+                    </svg>
+                    History
+                </button>
+                <button type="button" id="isoft-quit-button" class="popup_action" style="display:none;">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M16.125 15.825C15.975 15.675 15.9 15.4938 15.9 15.2812C15.9 15.0688 15.975 14.8917 16.125 14.75L18.125 12.75H10.125C9.9125 12.75 9.73438 12.6777 9.59063 12.5331C9.44688 12.3885 9.375 12.2094 9.375 11.9956C9.375 11.7819 9.44688 11.6042 9.59063 11.4625C9.73438 11.3208 9.9125 11.25 10.125 11.25H18.075L16.05 9.225C15.9167 9.09167 15.85 8.92128 15.85 8.71383C15.85 8.50636 15.9268 8.32719 16.0803 8.17633C16.2211 8.02544 16.3971 7.95 16.6083 7.95C16.8194 7.95 17 8.025 17.15 8.175L20.475 11.5C20.5583 11.5833 20.6167 11.6678 20.65 11.7533C20.6833 11.8389 20.7 11.9306 20.7 12.0283C20.7 12.1261 20.6833 12.2167 20.65 12.3C20.6167 12.3833 20.5583 12.4667 20.475 12.55L17.175 15.85C17.0417 15.9833 16.8708 16.05 16.6625 16.05C16.4542 16.05 16.275 15.975 16.125 15.825ZM4.5 21C4.1 21 3.75 20.85 3.45 20.55C3.15 20.25 3 19.9 3 19.5V4.5C3 4.1 3.15 3.75 3.45 3.45C3.75 3.15 4.1 3 4.5 3H11.025C11.2375 3 11.4156 3.07229 11.5594 3.21688C11.7031 3.36148 11.775 3.54064 11.775 3.75438C11.775 3.96813 11.7031 4.14583 11.5594 4.2875C11.4156 4.42917 11.2375 4.5 11.025 4.5H4.5V19.5H11.025C11.2375 19.5 11.4156 19.5723 11.5594 19.7169C11.7031 19.8615 11.775 20.0406 11.775 20.2544C11.775 20.4681 11.7031 20.6458 11.5594 20.7875C11.4156 20.9292 11.2375 21 11.025 21H4.5Z" fill="white"></path>
+                    </svg>
+                    Quit
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+
+<script>
+    function detectUrl() {
+        if (window.location.pathname.includes('/routing')) {
+            return window.location.origin + '/' + window.location.pathname.split("/")[1];
+        }
+
+        return window.location.origin;
+    }
+
+    function resetIframe(){
+        const iframes = document.getElementsByTagName('iframe');
+
+        for (let iframeItem of iframes) {
+            iframeItem.src = '';
+            iframeItem.srcdoc = ''
+        }
+    }
+
+    console.log(performance.navigation.type === 1, 'performance.navigation.type')
+    const paramsRedirectToken = new URLSearchParams(window.location.search.toLowerCase());
+    const tokenUuid = paramsRedirectToken.get(RGSToken);
+    const partnerIdForUUID = 3184366;
+    const backendDomain = detectUrl();
+
+    console.log(!(sessionStorage.getItem("token") === tokenUuid), 'first')
+if (tokenUuid && partnerIdForUUID && sessionStorage.getItem("token") !== tokenUuid) {
+
+        console.log(!sessionStorage.getItem("token") && !sessionStorage.getItem("uuid"), 'second')
+        if (!sessionStorage.getItem("token") && !sessionStorage.getItem("uuid")) {
+            const uuid = crypto.randomUUID();
+            fetch(`${backendDomain}/FrameLaunch/CheckUuid`, {
+                method: 'POST',
+                headers: {
+                    'Accept': 'application/json',
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ token: tokenUuid, uuid, partnerId: partnerIdForUUID })
+            }).then(r => r.json()).then(res => {
+                if (!res.status) {
+                    resetIframe()
+                } else {
+                    sessionStorage.setItem("uuid", uuid);
+                    sessionStorage.setItem("token", tokenUuid);
+                }
+            })
+        } else {
+            console.log('third')
+
+            fetch(`${backendDomain}/FrameLaunch/CheckUuid`, {
+                method: 'POST',
+                headers: {
+                    'Accept': 'application/json',
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ token: tokenUuid, uuid: sessionStorage.getItem("uuid"), partnerId: partnerIdForUUID })
+            }).then(r => r.json()).then(res => {
+                if (!res.status) {
+                    resetIframe()
+                }
+            })
+
+    }
+        }
+</script>
+    
+    
+<style>
+    :root {
+        --primary-color: #4060E5;
+        --background-color: #17171C;
+        --background-color-second: #35359c99;
+        --card-background-color: #292939;
+        --border-color: #474759;
+        --divider-color: #474759;
+        --amount-color: #EAC33B;
+        --button-text-color: #FFFFFF;
+        --secondary-text-color: #ffffffb0;
+        --placeholder-text-color: #ffffff66;
+        --card-background-color-opacity: #292939;
+        --text-color: #FFFFFF;
+        --text-color-10: #ffffff1a;
+        --text-color-20: #ffffff33;
+        --text-color-40: #ffffff66;
+        --setting-primary-color: #4060E5;
+        --setting-background-color: #292930;
+        --setting-text-color: #FFFFFF;
+        --setting-text-color-70: #ffffffb3;
+        --setting-text-color-05: #ffffff0d;
+        --setting-text-color-20: #ffffff33;
+        --setting-button-text-color: #FFFFFF;
+        --setting-positive-state-color: #1FD394;
+        --setting-info-state-color: #FF914D;
+        --setting-negative-state-color: #FF4D4D;
+        --setting-inactive-state-color: #A7A7AA;
+    }
+</style>
+
+<script src="https://cdn.launchdigi-z387t73p-alt69.click/assets/RGS/js/jquery-ui.min.js" defer=""></script>
+<script src="https://cdn.launchdigi-z387t73p-alt69.click/assets/RGS/js/jquery.ui.touch-punch.min.js" defer=""></script>
+
+<script>
+    const setOpacityColor = ({ color, colorName, op }) => {
+        color = color.replaceAll(' ', '');
+        let tempElement = document.createElement('div');
+        tempElement.style.color = color;
+        document.body.appendChild(tempElement);
+        let rgb = getComputedStyle(tempElement).color;
+        const rgbaMatch = rgb.match(/^rgba?\((\d{1,3}),\s*(\d{1,3}),\s*(\d{1,3})(?:,\s*\d?\.?\d*)?\)$/);
+        const opacityColor = `rgba(${rgbaMatch[1]}, ${rgbaMatch[2]}, ${rgbaMatch[3]}, ${op})`;
+        tempElement.remove();
+        document.documentElement.style.setProperty(`--${colorName}`, opacityColor);
+    };
+
+   const themeType = Number("") !== 2 ? 'light' : 'dark';
+</script>
+
+    <script>
+    try {
+        const usedCollorsKeys = {
+            "primary-color": true,
+            "amount-color": true,
+            "background-color": true,
+            "text-color": true,
+            "button-text-color": true,
+            "positive-state-color": true,
+            "info-state-color": true,
+            "negative-state-color": true,
+            "inactive-state-color": true
+        }
+
+        const colorSettings = JSON.parse("[{\"Type\":1,\"Colors\":[{\"Property\":\"primary-color\",\"Value\":\"#46FDAB\"},{\"Property\":\"background-color\",\"Value\":\"#22232B\"},{\"Property\":\"collapsed-widget-surface-color\",\"Value\":\"#2B2D38\"},{\"Property\":\"expanded-widget-surface-color\",\"Value\":\"#2B2D38\"},{\"Property\":\"text-color\",\"Value\":\"#FFFFFF\"},{\"Property\":\"amount-color\",\"Value\":\"#FFFFFF\"},{\"Property\":\"button-text-color\",\"Value\":\"#000000\"}],\"AdditionalColors\":null}]");
+        const currentThemeType = themeType === 'light' ? 2 : 1;
+
+        if (Array.isArray(colorSettings) && colorSettings?.length > 0) {
+            let designToken = colorSettings.find((item) => item.Type === currentThemeType);
+            designToken = designToken ?? colorSettings?.[0];
+            designToken.Colors.forEach((colorItem) => {
+                if (usedCollorsKeys[colorItem.Property]) {
+                    if (colorItem.Property === 'text-color') {
+                        setOpacityColor({ color: colorItem.Value, colorName: 'setting-text-color-70', op: 0.7 })
+                        setOpacityColor({ color: colorItem.Value, colorName: 'setting-text-color-05', op: 0.05 })
+                        setOpacityColor({ color: colorItem.Value, colorName: 'setting-text-color-20', op: 0.2 })
+                    }
+
+                    document.documentElement.style.setProperty(`--setting-${colorItem.Property}`, colorItem.Value);
+                }
+            })
+            if (designToken.AdditionalColors && designToken.AdditionalColors.length > 0) {
+                designToken.AdditionalColors.forEach((colorItem) => {
+                    if (usedCollorsKeys[colorItem.Property]) {
+                        document.documentElement.style.setProperty(`--setting-${colorItem.Property}`, colorItem.Value);
+                    }
+                })
+            }
+
+        }
+    } catch (e) {
+        console.log(e)
+    }
+    </script>
+
+    <script>
+        let hasJackpots = false;
+        let hasTournaments = false;
+
+        const env = "PRD";
+        const showJackpots = true;
+        const showTournaments = true;
+        const showPrizeDrops = false;
+        const jwtToken = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJQYXJ0bmVySWRlbnRpdHkiOiIyNTM0ODE1NyIsIlBsYXllcklkIjoiMzY5MDE5MzgiLCJDdXJyZW5jeUlkIjoiRVRCIiwiUGxheWVyQ3VycmVuY3lJZCI6IkVUQiIsIkxhbmd1YWdlSWQiOiJlbiIsIm5iZiI6MTc5ODQ4NTc5NywiZXhwIjoxODAxMDc3Nzk3LCJpYXQiOjE3OTg0ODU3OTd9.ojhUlparo8x9-XZJ9YjDB3RjsJvgy19zibLY7kps4yg";
+        const providerId = Number("281");
+        const categoryId = Number("8");
+        const subCategoryId = Number("37")
+        const gameId = Number("23366");
+        const languageId = "en" || "en";
+        const parentFrameType = "0";
+
+        let gamificationWidgetUrl = 'https://rl-gamification-widget-api.provdigi.net';
+        let socketUrl = 'wss://rl-gamification-widget-api.provdigi.net';
+
+        document.addEventListener("DOMContentLoaded", () => {
+            async function runJackpotWin() {
+                const response = await fetch(`${gamificationWidgetUrl}/V1/GamificationWidget/getGamificationInGameInfo`, {
+                    method: "POST",
+                    headers: { Authorization: `Bearer ${jwtToken}`, LanguageId: languageId, 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        hasInGameJoin: true,
+                        showJackpots,
+                        showTournaments,
+                        showPrizeDrops,
+                        providerId,
+                        categoryId,
+                        subCategoryId,
+                        gameId,
+                        parentFrameType
+                    })
+                });
+
+                const responseData = await response.json();
+
+
+                let model = {"IsRedirection":false,"ProviderId":281,"GameUrl":null,"Proxy":false,"AgregatorId":null,"PartnerId":3184366,"PartnerIdentity":"25348157","PlayerCurrencyId":"ETB","DeviceType":2,"GamificationInfo":{"HasInGameJoin":true,"ShowJackpots":false,"ShowTournaments":true,"SupportsJoin":false,"ContentTypeId":0,"Environment":"PRD","JwtToken":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJQYXJ0bmVySWRlbnRpdHkiOiIyNTM0ODE1NyIsIlBsYXllcklkIjoiMzY5MDE5MzgiLCJDdXJyZW5jeUlkIjoiRVRCIiwiUGxheWVyQ3VycmVuY3lJZCI6IkVUQiIsIkxhbmd1YWdlSWQiOiJlbiIsIm5iZiI6MTc5ODQ4NTc5NywiZXhwIjoxODAxMDc3Nzk3LCJpYXQiOjE3OTg0ODU3OTd9.ojhUlparo8x9-XZJ9YjDB3RjsJvgy19zibLY7kps4yg","ProviderId":281,"CategoryId":8,"SubCategoryId":37,"GameId":23366,"LanguageId":"en","ParentFrameType":0},"InGameWidgetInfo":{"PartnerId":3184366,"Theme":1,"ColorSettings":"[{\"Type\":1,\"Colors\":[{\"Property\":\"primary-color\",\"Value\":\"#46FDAB\"},{\"Property\":\"background-color\",\"Value\":\"#22232B\"},{\"Property\":\"collapsed-widget-surface-color\",\"Value\":\"#2B2D38\"},{\"Property\":\"expanded-widget-surface-color\",\"Value\":\"#2B2D38\"},{\"Property\":\"text-color\",\"Value\":\"#FFFFFF\"},{\"Property\":\"amount-color\",\"Value\":\"#FFFFFF\"},{\"Property\":\"button-text-color\",\"Value\":\"#000000\"}],\"AdditionalColors\":null}]","ShowJackpots":true,"JackpotIcon":"https://cdn.launchdigi-z387t73p-alt69.click/InGameWidget/IconGroups/Jackpot/2be177dd-5af0-4869-880c-bf3b23a31406.webp","JackpotGameThumbnail":2,"ShowTournament":true,"SuggestTournament":true,"TournamentIcon":"https://cdn.launchdigi-z387t73p-alt69.click/InGameWidget/IconGroups/Tournament/IconGroup_1/1.webp","TournamentGameThumbnail":2,"RedirectionUrl":"https://zplaybet.xyz/en/tournaments/","ShowNotification":true,"InGameWidgetTranslations":[{"TranslationId":"ago","Text":"ago","Section":2},{"TranslationId":"all","Text":"All","Section":2},{"TranslationId":"day","Text":"d","Section":2},{"TranslationId":"hour","Text":"h","Section":2},{"TranslationId":"loadPrevious","Text":"Load previous notifications","Section":2},{"TranslationId":"markAll","Text":"Mark all as read","Section":2},{"TranslationId":"minutes","Text":"m","Section":2},{"TranslationId":"new","Text":"new","Section":2},{"TranslationId":"noNotification","Text":"You have no notifications.","Section":2},{"TranslationId":"notifications","Text":"Notifications","Section":2},{"TranslationId":"noUnreadNotification","Text":"You have no unread notifications.","Section":2},{"TranslationId":"now","Text":"Now","Section":2},{"TranslationId":"readLess","Text":"Less","Section":2},{"TranslationId":"readMore","Text":"More","Section":2},{"TranslationId":"unread","Text":"Unread","Section":2},{"TranslationId":"close","Text":"Close","Section":3},{"TranslationId":"play","Text":"Play","Section":3},{"TranslationId":"recommendationText","Text":"Discover games selected for you based on your preferences and activity.","Section":3},{"TranslationId":"recommendedGames","Text":"Recommended Games","Section":3}],"FontFamily":0,"ShowRecommendation":false,"RecommendationIcon":null,"ShowPrizeDrops":false,"PrizeDropIcon":null,"GameThumbnail":2,"AdvancedJackpotAnimationEnabled":false,"JackpotAnimationSettings":null},"InstanceInfo":{"InstanceName":null,"Environment":"PRD","CdnUrl":"https://cdn.launchdigi-z387t73p-alt69.click","GamificationWidgetUrl":"https://rl-gamification-widget-api.provdigi.net","GamificationWidgetSocketUrl":"wss://rl-gamification-widget-api.provdigi.net","LiveMessengerUrl":"https://rl-livemessenger-api.provdigi.net","LaunchUrl":"https://launchdigi-z387t73p-alt69.click","FrontEndCdnUrl":"https://rl-client.launchdigi-z387t73p-alt69.click","GameRecommendationWidgetUrl":"https://rl-gamerecommendationwidget-api.provdigi.net"},"Properties":{"url":"https://launch.spribegaming.com/games/launch/aviator?user=105345524&token=9a28ed0ec1604ca690723db699234b36&lang=en&currency=ETB&operator=winzabet&return_url=https://launchdigi-z387t73p-alt69.click/Games/loading?url=https://zplaybet.xyz/en/lobby/fastgames/all/","PlayerExternalId":"36901938","PlatformToken":"30b97081-b7d3-43d6-bfb4-b55b590983d1","LanguageId":"en"},"Translations":[{"TranslationId":"bet","Text":"Bet","Section":1},{"TranslationId":"logOut","Text":"Log Out","Section":1},{"TranslationId":"minBet","Text":"Min Bet","Section":1},{"TranslationId":"rcButtonText","Text":"GOT IT","Section":1},{"TranslationId":"rcCasinoActivityTitle","Text":"Casino Activity","Section":1},{"TranslationId":"rcHoursText","Text":"hour(s)","Section":1},{"TranslationId":"rcMessageHour","Text":"The notification will appear every {0} hour. You can change the configuration from Reality Check section.","Section":1},{"TranslationId":"rcMessageHours","Text":"The notification will appear every {0} hours. You can change the configuration from Reality Check section.","Section":1},{"TranslationId":"rcMessageMin","Text":"The notification will appear every {0} min. You can change the configuration from Reality Check section.","Section":1},{"TranslationId":"rcMinutesText","Text":"Minutes","Section":1},{"TranslationId":"rcReminderDurationText","Text":"YOU HAVE BEEN PLAYING","Section":1},{"TranslationId":"rcReminderTitle","Text":"Reality Check","Section":1},{"TranslationId":"rcSecondsText","Text":"Seconds","Section":1},{"TranslationId":"result","Text":"Result","Section":1},{"TranslationId":"won","Text":"Win","Section":1}],"Theme":null,"MainDomain":"launchdigi-z387t73p-alt69.click/Games/loading?url=https://zplaybet.xyz/en/lobby/fastgames/all/","StyleSettings":null,"SessionId":3307825797,"HasConversion":false,"ParentFrameType":0,"IsReal":true,"ErrorCode":1,"ErrorMessage":"","LogCycleId":"02ba61de-a9f9-4b69-884f-579ce029ca2f"};
+
+                if (window.sharedModalManager) {
+                    sharedModalManager.tournamentSuggestion({
+                        getGamificationInGameInfoResponseData: responseData,
+                        showJackpots: showJackpots,
+                        showTournaments: showTournaments,
+                        suggestTournament: model?.InGameWidgetInfo?.SuggestTournament,
+                        jwtToken: model?.GamificationInfo?.JwtToken,
+                        providerId: model?.GamificationInfo?.ProviderId,
+                        categoryId: model?.GamificationInfo?.CategoryId,
+                        subCategoryId: model?.GamificationInfo?.SubCategoryId,
+                        gameId: model?.GamificationInfo?.GameId,
+                        languageId: model?.GamificationInfo?.LanguageId || "en",
+                        parentFrameType: model?.GamificationInfo?.ParentFrameType,
+                        partnerIdentity: model?.PartnerIdentity,
+                        gamificationWidgetUrl: model?.InstanceInfo?.GamificationWidgetUrl,
+                        socketUrl: model?.InstanceInfo?.GamificationWidgetSocketUrl,
+                    });
+                }
+
+                if (!responseData?.data?.connectToGamification) return;
+
+                const jackpotWinData = responseData.data.jackpotEvents;
+
+                if (jackpotWinData && jackpotWinData.length > 0 && window.sharedModalManager) {
+                    sharedModalManager.jackpotWin({
+                        jackpotWinData: jackpotWinData,
+                        gamificationWidgetUrl: gamificationWidgetUrl,
+                        jwtToken: jwtToken,
+                        iconUrl: '',
+                    });
+                }
+				
+                const prizeDropWinData = responseData.data.prizeDropEvents;
+                if (prizeDropWinData && prizeDropWinData.length > 0 && window.sharedModalManager) {
+                    sharedModalManager.prizeDrops({
+                        wins: prizeDropWinData,
+                        gamificationWidgetUrl: gamificationWidgetUrl,
+                        jwtToken: jwtToken,
+                        translations: Object.fromEntries(
+                            (model?.InGameWidgetInfo?.InGameWidgetTranslations ?? [])
+                                .filter((item) => item.Section === 4)
+                                .map((item) => [item.TranslationId, item.Text])
+                        )
+                    });
+                }
+            }
+
+            function runSuggestTournament() {
+                let model = {"IsRedirection":false,"ProviderId":281,"GameUrl":null,"Proxy":false,"AgregatorId":null,"PartnerId":3184366,"PartnerIdentity":"25348157","PlayerCurrencyId":"ETB","DeviceType":2,"GamificationInfo":{"HasInGameJoin":true,"ShowJackpots":false,"ShowTournaments":true,"SupportsJoin":false,"ContentTypeId":0,"Environment":"PRD","JwtToken":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJQYXJ0bmVySWRlbnRpdHkiOiIyNTM0ODE1NyIsIlBsYXllcklkIjoiMzY5MDE5MzgiLCJDdXJyZW5jeUlkIjoiRVRCIiwiUGxheWVyQ3VycmVuY3lJZCI6IkVUQiIsIkxhbmd1YWdlSWQiOiJlbiIsIm5iZiI6MTc5ODQ4NTc5NywiZXhwIjoxODAxMDc3Nzk3LCJpYXQiOjE3OTg0ODU3OTd9.ojhUlparo8x9-XZJ9YjDB3RjsJvgy19zibLY7kps4yg","ProviderId":281,"CategoryId":8,"SubCategoryId":37,"GameId":23366,"LanguageId":"en","ParentFrameType":0},"InGameWidgetInfo":{"PartnerId":3184366,"Theme":1,"ColorSettings":"[{\"Type\":1,\"Colors\":[{\"Property\":\"primary-color\",\"Value\":\"#46FDAB\"},{\"Property\":\"background-color\",\"Value\":\"#22232B\"},{\"Property\":\"collapsed-widget-surface-color\",\"Value\":\"#2B2D38\"},{\"Property\":\"expanded-widget-surface-color\",\"Value\":\"#2B2D38\"},{\"Property\":\"text-color\",\"Value\":\"#FFFFFF\"},{\"Property\":\"amount-color\",\"Value\":\"#FFFFFF\"},{\"Property\":\"button-text-color\",\"Value\":\"#000000\"}],\"AdditionalColors\":null}]","ShowJackpots":true,"JackpotIcon":"https://cdn.launchdigi-z387t73p-alt69.click/InGameWidget/IconGroups/Jackpot/2be177dd-5af0-4869-880c-bf3b23a31406.webp","JackpotGameThumbnail":2,"ShowTournament":true,"SuggestTournament":true,"TournamentIcon":"https://cdn.launchdigi-z387t73p-alt69.click/InGameWidget/IconGroups/Tournament/IconGroup_1/1.webp","TournamentGameThumbnail":2,"RedirectionUrl":"https://zplaybet.xyz/en/tournaments/","ShowNotification":true,"InGameWidgetTranslations":[{"TranslationId":"ago","Text":"ago","Section":2},{"TranslationId":"all","Text":"All","Section":2},{"TranslationId":"day","Text":"d","Section":2},{"TranslationId":"hour","Text":"h","Section":2},{"TranslationId":"loadPrevious","Text":"Load previous notifications","Section":2},{"TranslationId":"markAll","Text":"Mark all as read","Section":2},{"TranslationId":"minutes","Text":"m","Section":2},{"TranslationId":"new","Text":"new","Section":2},{"TranslationId":"noNotification","Text":"You have no notifications.","Section":2},{"TranslationId":"notifications","Text":"Notifications","Section":2},{"TranslationId":"noUnreadNotification","Text":"You have no unread notifications.","Section":2},{"TranslationId":"now","Text":"Now","Section":2},{"TranslationId":"readLess","Text":"Less","Section":2},{"TranslationId":"readMore","Text":"More","Section":2},{"TranslationId":"unread","Text":"Unread","Section":2},{"TranslationId":"close","Text":"Close","Section":3},{"TranslationId":"play","Text":"Play","Section":3},{"TranslationId":"recommendationText","Text":"Discover games selected for you based on your preferences and activity.","Section":3},{"TranslationId":"recommendedGames","Text":"Recommended Games","Section":3}],"FontFamily":0,"ShowRecommendation":false,"RecommendationIcon":null,"ShowPrizeDrops":false,"PrizeDropIcon":null,"GameThumbnail":2,"AdvancedJackpotAnimationEnabled":false,"JackpotAnimationSettings":null},"InstanceInfo":{"InstanceName":null,"Environment":"PRD","CdnUrl":"https://cdn.launchdigi-z387t73p-alt69.click","GamificationWidgetUrl":"https://rl-gamification-widget-api.provdigi.net","GamificationWidgetSocketUrl":"wss://rl-gamification-widget-api.provdigi.net","LiveMessengerUrl":"https://rl-livemessenger-api.provdigi.net","LaunchUrl":"https://launchdigi-z387t73p-alt69.click","FrontEndCdnUrl":"https://rl-client.launchdigi-z387t73p-alt69.click","GameRecommendationWidgetUrl":"https://rl-gamerecommendationwidget-api.provdigi.net"},"Properties":{"url":"https://launch.spribegaming.com/games/launch/aviator?user=105345524&token=9a28ed0ec1604ca690723db699234b36&lang=en&currency=ETB&operator=winzabet&return_url=https://launchdigi-z387t73p-alt69.click/Games/loading?url=https://zplaybet.xyz/en/lobby/fastgames/all/","PlayerExternalId":"36901938","PlatformToken":"30b97081-b7d3-43d6-bfb4-b55b590983d1","LanguageId":"en"},"Translations":[{"TranslationId":"bet","Text":"Bet","Section":1},{"TranslationId":"logOut","Text":"Log Out","Section":1},{"TranslationId":"minBet","Text":"Min Bet","Section":1},{"TranslationId":"rcButtonText","Text":"GOT IT","Section":1},{"TranslationId":"rcCasinoActivityTitle","Text":"Casino Activity","Section":1},{"TranslationId":"rcHoursText","Text":"hour(s)","Section":1},{"TranslationId":"rcMessageHour","Text":"The notification will appear every {0} hour. You can change the configuration from Reality Check section.","Section":1},{"TranslationId":"rcMessageHours","Text":"The notification will appear every {0} hours. You can change the configuration from Reality Check section.","Section":1},{"TranslationId":"rcMessageMin","Text":"The notification will appear every {0} min. You can change the configuration from Reality Check section.","Section":1},{"TranslationId":"rcMinutesText","Text":"Minutes","Section":1},{"TranslationId":"rcReminderDurationText","Text":"YOU HAVE BEEN PLAYING","Section":1},{"TranslationId":"rcReminderTitle","Text":"Reality Check","Section":1},{"TranslationId":"rcSecondsText","Text":"Seconds","Section":1},{"TranslationId":"result","Text":"Result","Section":1},{"TranslationId":"won","Text":"Win","Section":1}],"Theme":null,"MainDomain":"launchdigi-z387t73p-alt69.click/Games/loading?url=https://zplaybet.xyz/en/lobby/fastgames/all/","StyleSettings":null,"SessionId":3307825797,"HasConversion":false,"ParentFrameType":0,"IsReal":true,"ErrorCode":1,"ErrorMessage":"","LogCycleId":"02ba61de-a9f9-4b69-884f-579ce029ca2f"};
+
+                if (window.sharedModalManager) {
+                    sharedModalManager.tournamentSuggestion({
+                        showJackpots: showJackpots,
+                        showTournaments: showTournaments,
+                        suggestTournament: model?.InGameWidgetInfo?.SuggestTournament,
+                        jwtToken: model?.GamificationInfo?.JwtToken,
+                        providerId: model?.GamificationInfo?.ProviderId,
+                        categoryId: model?.GamificationInfo?.CategoryId,
+                        subCategoryId: model?.GamificationInfo?.SubCategoryId,
+                        gameId: model?.GamificationInfo?.GameId,
+                        languageId: model?.GamificationInfo?.LanguageId || "en",
+                        parentFrameType: model?.GamificationInfo?.ParentFrameType,
+                        partnerIdentity: model?.PartnerIdentity,
+                        gamificationWidgetUrl: model?.InstanceInfo?.GamificationWidgetUrl,
+                        socketUrl: model?.InstanceInfo?.GamificationWidgetSocketUrl,
+                    });
+                }
+            }
+
+            async function getAndHandleWidgetSettings() {
+                const response = await fetch(`${gamificationWidgetUrl}/V1/Widget/WidgetSettings_V1`, {
+                    headers: {
+                        Authorization: `Bearer ${jwtToken}`, LanguageId: languageId
+                    }
+                })
+                const { hasError, data } = await response.json();
+
+                if (hasError === false && data?.colorSettings !== null) {
+                    const colorSettings = JSON.parse(data.colorSettings);
+
+                    if (Array.isArray(colorSettings) && colorSettings.length > 0) {
+                        const targetType = themeType === 'dark' ? 1 : 2;
+
+                        let designToken = colorSettings.find((item) => item.Type === targetType)?.Colors;
+                        designToken = designToken ?? colorSettings[0].Colors;
+
+                        designToken.forEach((colorItem) => {
+                            const name = colorItem.Property;
+                            const color = colorItem.Value;
+
+                            if (name === 'background-color') {
+                                setOpacityColor({ color, colorName: 'background-color-second', op: 0.6 })
+                            } else if (name === 'text-color') {
+                                setOpacityColor({ color, colorName: 'text-color-10', op: 0.1 })
+                                setOpacityColor({ color, colorName: 'text-color-20', op: 0.2 })
+                                setOpacityColor({ color, colorName: 'text-color-40', op: 0.4 })
+                                setOpacityColor({ color, colorName: 'placeholder-text-color', op: 0.6 })
+                            }
+
+                            document.documentElement.style.setProperty(`--${name}`, color);
+                        })
+                    }
+                }
+            }
+
+            let runGamification = async () => {
+                try {
+                    await getAndHandleWidgetSettings();
+                } catch (e) {
+                    console.log(e)
+                }
+
+                runJackpotWin().catch((e) => console.log(e));
+                // runSuggestTournament();
+            }
+
+            runGamification();
+        });
+
+
+    </script>
+
+        <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            const model = {"IsRedirection":false,"ProviderId":281,"GameUrl":null,"Proxy":false,"AgregatorId":null,"PartnerId":3184366,"PartnerIdentity":"25348157","PlayerCurrencyId":"ETB","DeviceType":2,"GamificationInfo":{"HasInGameJoin":true,"ShowJackpots":false,"ShowTournaments":true,"SupportsJoin":false,"ContentTypeId":0,"Environment":"PRD","JwtToken":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJQYXJ0bmVySWRlbnRpdHkiOiIyNTM0ODE1NyIsIlBsYXllcklkIjoiMzY5MDE5MzgiLCJDdXJyZW5jeUlkIjoiRVRCIiwiUGxheWVyQ3VycmVuY3lJZCI6IkVUQiIsIkxhbmd1YWdlSWQiOiJlbiIsIm5iZiI6MTc5ODQ4NTc5NywiZXhwIjoxODAxMDc3Nzk3LCJpYXQiOjE3OTg0ODU3OTd9.ojhUlparo8x9-XZJ9YjDB3RjsJvgy19zibLY7kps4yg","ProviderId":281,"CategoryId":8,"SubCategoryId":37,"GameId":23366,"LanguageId":"en","ParentFrameType":0},"InGameWidgetInfo":{"PartnerId":3184366,"Theme":1,"ColorSettings":"[{\"Type\":1,\"Colors\":[{\"Property\":\"primary-color\",\"Value\":\"#46FDAB\"},{\"Property\":\"background-color\",\"Value\":\"#22232B\"},{\"Property\":\"collapsed-widget-surface-color\",\"Value\":\"#2B2D38\"},{\"Property\":\"expanded-widget-surface-color\",\"Value\":\"#2B2D38\"},{\"Property\":\"text-color\",\"Value\":\"#FFFFFF\"},{\"Property\":\"amount-color\",\"Value\":\"#FFFFFF\"},{\"Property\":\"button-text-color\",\"Value\":\"#000000\"}],\"AdditionalColors\":null}]","ShowJackpots":true,"JackpotIcon":"https://cdn.launchdigi-z387t73p-alt69.click/InGameWidget/IconGroups/Jackpot/2be177dd-5af0-4869-880c-bf3b23a31406.webp","JackpotGameThumbnail":2,"ShowTournament":true,"SuggestTournament":true,"TournamentIcon":"https://cdn.launchdigi-z387t73p-alt69.click/InGameWidget/IconGroups/Tournament/IconGroup_1/1.webp","TournamentGameThumbnail":2,"RedirectionUrl":"https://zplaybet.xyz/en/tournaments/","ShowNotification":true,"InGameWidgetTranslations":[{"TranslationId":"ago","Text":"ago","Section":2},{"TranslationId":"all","Text":"All","Section":2},{"TranslationId":"day","Text":"d","Section":2},{"TranslationId":"hour","Text":"h","Section":2},{"TranslationId":"loadPrevious","Text":"Load previous notifications","Section":2},{"TranslationId":"markAll","Text":"Mark all as read","Section":2},{"TranslationId":"minutes","Text":"m","Section":2},{"TranslationId":"new","Text":"new","Section":2},{"TranslationId":"noNotification","Text":"You have no notifications.","Section":2},{"TranslationId":"notifications","Text":"Notifications","Section":2},{"TranslationId":"noUnreadNotification","Text":"You have no unread notifications.","Section":2},{"TranslationId":"now","Text":"Now","Section":2},{"TranslationId":"readLess","Text":"Less","Section":2},{"TranslationId":"readMore","Text":"More","Section":2},{"TranslationId":"unread","Text":"Unread","Section":2},{"TranslationId":"close","Text":"Close","Section":3},{"TranslationId":"play","Text":"Play","Section":3},{"TranslationId":"recommendationText","Text":"Discover games selected for you based on your preferences and activity.","Section":3},{"TranslationId":"recommendedGames","Text":"Recommended Games","Section":3}],"FontFamily":0,"ShowRecommendation":false,"RecommendationIcon":null,"ShowPrizeDrops":false,"PrizeDropIcon":null,"GameThumbnail":2,"AdvancedJackpotAnimationEnabled":false,"JackpotAnimationSettings":null},"InstanceInfo":{"InstanceName":null,"Environment":"PRD","CdnUrl":"https://cdn.launchdigi-z387t73p-alt69.click","GamificationWidgetUrl":"https://rl-gamification-widget-api.provdigi.net","GamificationWidgetSocketUrl":"wss://rl-gamification-widget-api.provdigi.net","LiveMessengerUrl":"https://rl-livemessenger-api.provdigi.net","LaunchUrl":"https://launchdigi-z387t73p-alt69.click","FrontEndCdnUrl":"https://rl-client.launchdigi-z387t73p-alt69.click","GameRecommendationWidgetUrl":"https://rl-gamerecommendationwidget-api.provdigi.net"},"Properties":{"url":"https://launch.spribegaming.com/games/launch/aviator?user=105345524&token=9a28ed0ec1604ca690723db699234b36&lang=en&currency=ETB&operator=winzabet&return_url=https://launchdigi-z387t73p-alt69.click/Games/loading?url=https://zplaybet.xyz/en/lobby/fastgames/all/","PlayerExternalId":"36901938","PlatformToken":"30b97081-b7d3-43d6-bfb4-b55b590983d1","LanguageId":"en"},"Translations":[{"TranslationId":"bet","Text":"Bet","Section":1},{"TranslationId":"logOut","Text":"Log Out","Section":1},{"TranslationId":"minBet","Text":"Min Bet","Section":1},{"TranslationId":"rcButtonText","Text":"GOT IT","Section":1},{"TranslationId":"rcCasinoActivityTitle","Text":"Casino Activity","Section":1},{"TranslationId":"rcHoursText","Text":"hour(s)","Section":1},{"TranslationId":"rcMessageHour","Text":"The notification will appear every {0} hour. You can change the configuration from Reality Check section.","Section":1},{"TranslationId":"rcMessageHours","Text":"The notification will appear every {0} hours. You can change the configuration from Reality Check section.","Section":1},{"TranslationId":"rcMessageMin","Text":"The notification will appear every {0} min. You can change the configuration from Reality Check section.","Section":1},{"TranslationId":"rcMinutesText","Text":"Minutes","Section":1},{"TranslationId":"rcReminderDurationText","Text":"YOU HAVE BEEN PLAYING","Section":1},{"TranslationId":"rcReminderTitle","Text":"Reality Check","Section":1},{"TranslationId":"rcSecondsText","Text":"Seconds","Section":1},{"TranslationId":"result","Text":"Result","Section":1},{"TranslationId":"won","Text":"Win","Section":1}],"Theme":null,"MainDomain":"launchdigi-z387t73p-alt69.click/Games/loading?url=https://zplaybet.xyz/en/lobby/fastgames/all/","StyleSettings":null,"SessionId":3307825797,"HasConversion":false,"ParentFrameType":0,"IsReal":true,"ErrorCode":1,"ErrorMessage":"","LogCycleId":"02ba61de-a9f9-4b69-884f-579ce029ca2f"};
+
+            if (!window.sharedModalManager) {
+                console.error("Shared modals script did not expose window.sharedModalManager");
+                return;
+            }
+
+            window.sharedModalManager.recommendation({
+                requestUrl: "https://rl-gamerecommendationwidget-api.provdigi.net",
+                jwtToken: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJQYXJ0bmVySWRlbnRpdHkiOiIyNTM0ODE1NyIsIlBsYXllcklkIjoiMzY5MDE5MzgiLCJDdXJyZW5jeUlkIjoiRVRCIiwiUGxheWVyQ3VycmVuY3lJZCI6IkVUQiIsIkxhbmd1YWdlSWQiOiJlbiIsIm5iZiI6MTc5ODQ4NTc5NywiZXhwIjoxODAxMDc3Nzk3LCJpYXQiOjE3OTg0ODU3OTd9.ojhUlparo8x9-XZJ9YjDB3RjsJvgy19zibLY7kps4yg",
+                gameId: Number("23366"),
+                categoryId: Number("8"),
+                translations: Object.fromEntries(
+                    (model?.InGameWidgetInfo?.InGameWidgetTranslations ?? [])
+                        .filter((item) => item.Section === 3)
+                        .map((item) => [item.TranslationId, item.Text]),
+                ),
+            });
+        });
+    </script>
+
+    
+
+
+        <div id="panelBox"><in-game-panel mobile="" style="--in-game-primary-color: #46FDAB; --in-game-background-color: #22232B; --in-game-collapsed-widget-surface-color: #2B2D38; --in-game-expanded-widget-surface-color: #2B2D38; --in-game-secondary-text-color: color-mix(in srgb, #FFFFFF 60%, transparent); --in-game-border-color: color-mix(in srgb, #FFFFFF 10%, transparent); --in-game-text-color: #FFFFFF; --in-game-amount-color: #FFFFFF; --in-game-button-text-color: #000000; --in-game-positive-state-color: #46FDAB; --in-game-info-state-color: #FF914D; --in-game-negative-state-color: #707070; --in-game-inactive-state-color: #F13232;"></in-game-panel></div>
+    <script>
+        const model = {"IsRedirection":false,"ProviderId":281,"GameUrl":null,"Proxy":false,"AgregatorId":null,"PartnerId":3184366,"PartnerIdentity":"25348157","PlayerCurrencyId":"ETB","DeviceType":2,"GamificationInfo":{"HasInGameJoin":true,"ShowJackpots":false,"ShowTournaments":true,"SupportsJoin":false,"ContentTypeId":0,"Environment":"PRD","JwtToken":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJQYXJ0bmVySWRlbnRpdHkiOiIyNTM0ODE1NyIsIlBsYXllcklkIjoiMzY5MDE5MzgiLCJDdXJyZW5jeUlkIjoiRVRCIiwiUGxheWVyQ3VycmVuY3lJZCI6IkVUQiIsIkxhbmd1YWdlSWQiOiJlbiIsIm5iZiI6MTc5ODQ4NTc5NywiZXhwIjoxODAxMDc3Nzk3LCJpYXQiOjE3OTg0ODU3OTd9.ojhUlparo8x9-XZJ9YjDB3RjsJvgy19zibLY7kps4yg","ProviderId":281,"CategoryId":8,"SubCategoryId":37,"GameId":23366,"LanguageId":"en","ParentFrameType":0},"InGameWidgetInfo":{"PartnerId":3184366,"Theme":1,"ColorSettings":"[{\"Type\":1,\"Colors\":[{\"Property\":\"primary-color\",\"Value\":\"#46FDAB\"},{\"Property\":\"background-color\",\"Value\":\"#22232B\"},{\"Property\":\"collapsed-widget-surface-color\",\"Value\":\"#2B2D38\"},{\"Property\":\"expanded-widget-surface-color\",\"Value\":\"#2B2D38\"},{\"Property\":\"text-color\",\"Value\":\"#FFFFFF\"},{\"Property\":\"amount-color\",\"Value\":\"#FFFFFF\"},{\"Property\":\"button-text-color\",\"Value\":\"#000000\"}],\"AdditionalColors\":null}]","ShowJackpots":true,"JackpotIcon":"https://cdn.launchdigi-z387t73p-alt69.click/InGameWidget/IconGroups/Jackpot/2be177dd-5af0-4869-880c-bf3b23a31406.webp","JackpotGameThumbnail":2,"ShowTournament":true,"SuggestTournament":true,"TournamentIcon":"https://cdn.launchdigi-z387t73p-alt69.click/InGameWidget/IconGroups/Tournament/IconGroup_1/1.webp","TournamentGameThumbnail":2,"RedirectionUrl":"https://zplaybet.xyz/en/tournaments/","ShowNotification":true,"InGameWidgetTranslations":[{"TranslationId":"ago","Text":"ago","Section":2},{"TranslationId":"all","Text":"All","Section":2},{"TranslationId":"day","Text":"d","Section":2},{"TranslationId":"hour","Text":"h","Section":2},{"TranslationId":"loadPrevious","Text":"Load previous notifications","Section":2},{"TranslationId":"markAll","Text":"Mark all as read","Section":2},{"TranslationId":"minutes","Text":"m","Section":2},{"TranslationId":"new","Text":"new","Section":2},{"TranslationId":"noNotification","Text":"You have no notifications.","Section":2},{"TranslationId":"notifications","Text":"Notifications","Section":2},{"TranslationId":"noUnreadNotification","Text":"You have no unread notifications.","Section":2},{"TranslationId":"now","Text":"Now","Section":2},{"TranslationId":"readLess","Text":"Less","Section":2},{"TranslationId":"readMore","Text":"More","Section":2},{"TranslationId":"unread","Text":"Unread","Section":2},{"TranslationId":"close","Text":"Close","Section":3},{"TranslationId":"play","Text":"Play","Section":3},{"TranslationId":"recommendationText","Text":"Discover games selected for you based on your preferences and activity.","Section":3},{"TranslationId":"recommendedGames","Text":"Recommended Games","Section":3}],"FontFamily":0,"ShowRecommendation":false,"RecommendationIcon":null,"ShowPrizeDrops":false,"PrizeDropIcon":null,"GameThumbnail":2,"AdvancedJackpotAnimationEnabled":false,"JackpotAnimationSettings":null},"InstanceInfo":{"InstanceName":null,"Environment":"PRD","CdnUrl":"https://cdn.launchdigi-z387t73p-alt69.click","GamificationWidgetUrl":"https://rl-gamification-widget-api.provdigi.net","GamificationWidgetSocketUrl":"wss://rl-gamification-widget-api.provdigi.net","LiveMessengerUrl":"https://rl-livemessenger-api.provdigi.net","LaunchUrl":"https://launchdigi-z387t73p-alt69.click","FrontEndCdnUrl":"https://rl-client.launchdigi-z387t73p-alt69.click","GameRecommendationWidgetUrl":"https://rl-gamerecommendationwidget-api.provdigi.net"},"Properties":{"url":"https://launch.spribegaming.com/games/launch/aviator?user=105345524&token=9a28ed0ec1604ca690723db699234b36&lang=en&currency=ETB&operator=winzabet&return_url=https://launchdigi-z387t73p-alt69.click/Games/loading?url=https://zplaybet.xyz/en/lobby/fastgames/all/","PlayerExternalId":"36901938","PlatformToken":"30b97081-b7d3-43d6-bfb4-b55b590983d1","LanguageId":"en"},"Translations":[{"TranslationId":"bet","Text":"Bet","Section":1},{"TranslationId":"logOut","Text":"Log Out","Section":1},{"TranslationId":"minBet","Text":"Min Bet","Section":1},{"TranslationId":"rcButtonText","Text":"GOT IT","Section":1},{"TranslationId":"rcCasinoActivityTitle","Text":"Casino Activity","Section":1},{"TranslationId":"rcHoursText","Text":"hour(s)","Section":1},{"TranslationId":"rcMessageHour","Text":"The notification will appear every {0} hour. You can change the configuration from Reality Check section.","Section":1},{"TranslationId":"rcMessageHours","Text":"The notification will appear every {0} hours. You can change the configuration from Reality Check section.","Section":1},{"TranslationId":"rcMessageMin","Text":"The notification will appear every {0} min. You can change the configuration from Reality Check section.","Section":1},{"TranslationId":"rcMinutesText","Text":"Minutes","Section":1},{"TranslationId":"rcReminderDurationText","Text":"YOU HAVE BEEN PLAYING","Section":1},{"TranslationId":"rcReminderTitle","Text":"Reality Check","Section":1},{"TranslationId":"rcSecondsText","Text":"Seconds","Section":1},{"TranslationId":"result","Text":"Result","Section":1},{"TranslationId":"won","Text":"Win","Section":1}],"Theme":null,"MainDomain":"launchdigi-z387t73p-alt69.click/Games/loading?url=https://zplaybet.xyz/en/lobby/fastgames/all/","StyleSettings":null,"SessionId":3307825797,"HasConversion":false,"ParentFrameType":0,"IsReal":true,"ErrorCode":1,"ErrorMessage":"","LogCycleId":"02ba61de-a9f9-4b69-884f-579ce029ca2f"};
+        const configArray = [
+            /*{
+                originalKey: "Theme",
+                changedKey: "themeType"
+            },*/
+            {
+                originalKey: "ShowJackpots",
+                changedKey: "showJackpots"
+            },
+            {
+                originalKey: "ShowPrizeDrops",
+                changedKey: "showPrizeDrops"
+            },
+            {
+                originalKey: "JackpotIcon",
+                changedKey: "jackpotIconUrl"
+            },
+            {
+                originalKey: "PrizeDropIcon",
+                changedKey: "prizeDropIconUrl"
+            },
+            {
+                originalKey: "GameThumbnail",
+                changedKey: "prizeDropGameThumbnailType"
+            },
+            {
+                originalKey: "GameThumbnail",
+                changedKey: "jackpotGameThumbnailType"
+            },
+            {
+                originalKey: "GameThumbnail",
+                changedKey: "tournamentGameThumbnailType"
+            },
+            {
+                originalKey: "ShowTournament",
+                changedKey: "showTournaments"
+            },
+            {
+                originalKey: "SuggestTournament",
+                changedKey: "suggestTournament"
+            },
+            {
+                originalKey: "TournamentIcon",
+                changedKey: "tournamentIconUrl"
+            },
+            {
+                originalKey: "RedirectionUrl",
+                changedKey: "redirectionUrl"
+            },
+            {
+                originalKey: "ShowNotification",
+                changedKey: "showNotifications"
+            },
+            {
+                originalKey: "InGameWidgetTranslations",
+                changedKey: "inGameWidgetTranslations"
+            },
+            {
+                originalKey: "ShowRecommendation",
+                changedKey: "showRecommendation"
+            },
+            {
+                originalKey: "RecommendationIcon",
+                changedKey: "recommendationIconUrl"
+            }
+
+        ]
+
+
+        function capitalizeKeys(input) {
+            if (Array.isArray(input)) {
+                return input.map(capitalizeKeys);
+            }
+
+            if (input?.constructor === Object) {
+                return Object.fromEntries(
+                    Object.entries(input).map(([key, value]) => [
+                        key && key[0].toLowerCase() + key.slice(1),
+                        capitalizeKeys(value),
+                    ])
+                );
+            }
+            return input;
+        }
+
+        const widgetColors = capitalizeKeys(JSON.parse(model.InGameWidgetInfo.ColorSettings));
+
+        const inGameWidgetConfig = {
+            selector: '#panelBox',
+            partnerId: model?.PartnerId,
+            url: model?.InstanceInfo?.GamificationWidgetUrl,
+            recommendationUrl: model?.InstanceInfo?.GameRecommendationWidgetUrl,
+            token: model?.GamificationInfo?.JwtToken,
+            providerId: model?.ProviderId,
+            gameId: model?.GamificationInfo?.GameId,
+            playerCurrencyId: model?.PlayerCurrencyId,
+            partnerIdentity: model?.PartnerIdentity
+        };
+
+        const jackpotAnimationSettings = model.InGameWidgetInfo.JackpotAnimationSettings;
+        const widgetSettings = {
+            languageId: model?.GamificationInfo?.LanguageId ?? "en",
+            categoryId: model?.GamificationInfo.CategoryId,
+            subCategory: model?.GamificationInfo.SubCategoryId,
+            deviceType: model?.DeviceType,
+            themeType: model?.Theme === 2 ? 1 : 2,
+            advancedJackpotAnimationEnabled: model.InGameWidgetInfo.AdvancedJackpotAnimationEnabled,
+            jackpotAnimationSettings: jackpotAnimationSettings == null ? jackpotAnimationSettings : {
+                speed: jackpotAnimationSettings.Speed,
+                initialBlur: jackpotAnimationSettings.InitialBlur,
+                continuousGrowth: jackpotAnimationSettings.ContinuousGrowth
+            },
+
+            recommendationTranslations: Object.fromEntries(
+                (model?.InGameWidgetInfo?.InGameWidgetTranslations ?? [])
+                    .filter((item) => item.Section === 3)
+                    .map((item) => [item.TranslationId, item.Text]),
+            ),
+
+            widgetColors
+        };
+
+        configArray.forEach(({ originalKey,changedKey }) => {
+            widgetSettings[changedKey] = model.InGameWidgetInfo[originalKey]
+        })
+
+
+        inGameWidgetConfig.widgetSettings = widgetSettings;
+
+        document.addEventListener("DOMContentLoaded", () => {
+            try {
+                const panel = new InitManager(inGameWidgetConfig);
+                panel.loadPanel();
+            } catch (e) {
+                console.log(e, 7777777777777777777)
+            }
+        })
+    </script>
+    <script>
+        window.addEventListener('error', (event) => {
+            console.error('❌ Global Sync Error:', event.error || event.message);
+            event.preventDefault();
+        });
+    </script>
+
+    <script>
+            history.pushState(null, null, window.location.href);
+
+            window.addEventListener('message', function (event) {
+                if (event.data.type === 'rgs-backToHome') {
+                    if (window.self !== window.top) {
+                        window.parent.postMessage({ type: 'rgs-backToHome', mainDomain: event.data.mainDomain }, '*');
+                        setTimeout(() => {
+                            window.top.postMessage({ type: 'rgs-backToHome', mainDomain: event.data.mainDomain }, '*');
+                        }, 1000)
+                    } else {
+                        window.location.href = event.data.mainDomain;
+                    }
+                }
+            });
+
+            window.addEventListener('message', (event) => {
+                var { data } = event;
+                if (data.type === "height") {
+                    height = data.value;
+                    window.parent.postMessage({ type: 'rgs-height-change', value: height }, '*');
+                }
+            });
+    </script>
+
+
+</body></html>

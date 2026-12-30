@@ -1,0 +1,297 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: "DM Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-display: "Barlow Condensed", "DM Sans", ui-sans-serif, system-ui, sans-serif;
+  --color-zbg: #0b121c;
+  --color-zsurface: #131d2b;
+  --color-zcard: #172334;
+  --color-zcard-hover: #1d2c40;
+  --color-zborder: #233346;
+  --color-zgreen: #27b952;
+  --color-zgreen-dark: #1f9a43;
+  --color-zgold: #f5b800;
+  --color-zblue: #1c8ed8;
+}
+
+@layer base {
+  html {
+    background-color: #0b121c;
+    color: #f1f5f9;
+    font-family: "DM Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    overflow-x: hidden;
+    background-color: #0b121c;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Clean hidden scrollbar for horizontal carousels */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Smooth subtle scrollbar for desktop panels */
+.z-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.z-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.z-scroll::-webkit-scrollbar-thumb {
+  background: #27374b;
+  border-radius: 9999px;
+}
+.z-scroll::-webkit-scrollbar-thumb:hover {
+  background: #354a63;
+}
+
+@keyframes floatChat {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+}
+
+@keyframes pulseGlowGold {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(245, 184, 0, 0.35), 0 0 18px rgba(245, 184, 0, 0.3);
+  }
+  50% {
+    box-shadow: 0 0 0 4px rgba(245, 184, 0, 0.12), 0 0 26px rgba(245, 184, 0, 0.5);
+  }
+}
+
+@keyframes shimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes spinnerEllipsis1 {
+  0%, 33% {
+    transform: translateX(-4px) scale(0.33);
+    opacity: 0.5;
+  }
+  100% {
+    transform: translateX(11px) scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes spinnerEllipsis2 {
+  0%, 33% {
+    transform: translateX(11px) scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(26px) scale(0.33);
+    opacity: 0.5;
+  }
+}
+
+@keyframes spinnerEllipsis3 {
+  0%, 33% {
+    transform: translateX(26px) scale(0.33);
+    opacity: 0.5;
+  }
+  100% {
+    transform: translateX(-4px) scale(0.33);
+    opacity: 0.5;
+  }
+}
+
+@keyframes aviatorAxisScrollY {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(24px);
+  }
+}
+
+@keyframes aviatorAxisScrollX {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-28px);
+  }
+}
+
+@keyframes sheetSlideUp {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@keyframes sheetSlideDown {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes backdropFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes backdropFadeOut {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes telegramHalo {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 0.45;
+  }
+  50% {
+    transform: scale(1.36);
+    opacity: 0.12;
+  }
+}
+
+.animate-float-chat {
+  animation: floatChat 3.2s ease-in-out infinite;
+}
+
+.animate-gold-glow {
+  animation: pulseGlowGold 2.6s ease-in-out infinite;
+}
+
+.animate-telegram-halo {
+  animation: telegramHalo 2.6s ease-in-out infinite;
+}
+
+.aviator-main-spinner {
+  display: flex;
+  align-items: center;
+  position: relative;
+  width: 36px;
+  height: 36px;
+}
+
+.aviator-main-spinner > div {
+  position: absolute;
+  border-radius: 50%;
+  background: #f01d14;
+  width: 14px;
+  height: 14px;
+  padding: 0;
+}
+
+.aviator-main-spinner > div:nth-child(1) {
+  animation: spinnerEllipsis1 0.9s infinite ease-in-out;
+  opacity: 0;
+}
+
+.aviator-main-spinner > div:nth-child(2) {
+  animation: spinnerEllipsis2 0.9s infinite ease-in-out;
+  opacity: 0;
+}
+
+.aviator-main-spinner > div:nth-child(3) {
+  animation: spinnerEllipsis3 0.9s infinite ease-in-out;
+  opacity: 0.5;
+}
+
+.aviator-alert-toast {
+  border-radius: 64px;
+  backdrop-filter: blur(10px);
+  color: #e0e0e0;
+  border: 1px solid #c92b2b;
+  background: linear-gradient(91deg, rgba(32, 32, 32, 0.86) 0%, rgba(81, 15, 15, 0.86) 100%);
+}
+
+@keyframes flewAwayPop {
+  0% {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.animate-flew-away-pop {
+  animation: flewAwayPop 0.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-aviator-axis-y {
+  animation: aviatorAxisScrollY 0.9s linear infinite;
+}
+
+.animate-aviator-axis-x {
+  animation: aviatorAxisScrollX 0.9s linear infinite;
+}
+
+.animate-sheet-slide-up {
+  animation: sheetSlideUp 0.34s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-sheet-slide-down {
+  animation: sheetSlideDown 0.22s cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+
+.animate-backdrop-fade-in {
+  animation: backdropFadeIn 0.26s ease-out forwards;
+}
+
+.animate-backdrop-fade-out {
+  animation: backdropFadeOut 0.22s ease-in forwards;
+}
+
+.pb-safe {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-float-chat,
+  .animate-gold-glow,
+  .animate-telegram-halo,
+  .animate-pulse,
+  .aviator-main-spinner > div,
+  .animate-flew-away-pop,
+  .animate-aviator-axis-y,
+  .animate-aviator-axis-x,
+  .animate-sheet-slide-up,
+  .animate-sheet-slide-down,
+  .animate-backdrop-fade-in,
+  .animate-backdrop-fade-out {
+    animation: none !important;
+  }
+}
