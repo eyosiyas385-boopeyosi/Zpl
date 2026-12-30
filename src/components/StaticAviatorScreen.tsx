@@ -1,15 +1,12 @@
 import {
-  Anchor,
+  Bell,
   Check,
-  Compass,
-  Crown,
+  ChevronUp,
   Menu,
-  MessageCircle,
   Minus,
   MinusSquare,
   MoreHorizontal,
   Plus,
-  X,
 } from 'lucide-react';
 
 interface StaticAviatorScreenProps {
@@ -18,14 +15,13 @@ interface StaticAviatorScreenProps {
 }
 
 const STATIC_HISTORY: Array<{ label: string; colorClass: string }> = [
-  { label: '8.84x', colorClass: 'text-[#913ef8]' },
-  { label: '11.80x', colorClass: 'text-[#c017b4]' },
-  { label: '1.47x', colorClass: 'text-[#34b4ff]' },
-  { label: '8.61x', colorClass: 'text-[#913ef8]' },
-  { label: '1.18x', colorClass: 'text-[#34b4ff]' },
-  { label: '4.32x', colorClass: 'text-[#913ef8]' },
-  { label: '1.31x', colorClass: 'text-[#34b4ff]' },
-  { label: '1.68x', colorClass: 'text-[#34b4ff]' },
+  { label: '6.93x', colorClass: 'text-[#913ef8]' },
+  { label: '7.24x', colorClass: 'text-[#913ef8]' },
+  { label: '34.75x', colorClass: 'text-[#c017b4]' },
+  { label: '4.06x', colorClass: 'text-[#913ef8]' },
+  { label: '1.19x', colorClass: 'text-[#34b4ff]' },
+  { label: '1.39x', colorClass: 'text-[#34b4ff]' },
+  { label: '1.38x', colorClass: 'text-[#34b4ff]' },
 ];
 
 const PRESETS = ['16', '40', '80', '400'];
@@ -42,6 +38,38 @@ const DOT_MATRIX_S = [
   '0011111100',
   '0001111000',
 ];
+
+function PurpleWheelIcon() {
+  return (
+    <svg viewBox="0 0 36 36" className="w-[30px] h-[30px] shrink-0" aria-hidden="true">
+      <defs>
+        <linearGradient id="aviatorWheelGrad" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="#c084fc" />
+          <stop offset="55%" stopColor="#7e22ce" />
+          <stop offset="100%" stopColor="#581c87" />
+        </linearGradient>
+      </defs>
+      <circle cx="18" cy="18" r="17" fill="url(#aviatorWheelGrad)" />
+      <circle
+        cx="18"
+        cy="18"
+        r="12.5"
+        fill="none"
+        stroke="#f3e8ff"
+        strokeWidth="4.2"
+        strokeDasharray="4.9 4.9"
+        opacity="0.92"
+      />
+      <circle cx="18" cy="18" r="8.2" fill="#f8fafc" />
+      <path
+        d="M15.2 15.2 L20.8 20.8 M20.8 15.2 L15.2 20.8"
+        stroke="#7e22ce"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
 
 function SpribeStaticSphere() {
   const dots: Array<{ cx: number; cy: number; r: number; o: number }> = [];
@@ -62,7 +90,7 @@ function SpribeStaticSphere() {
     }
   }
   return (
-    <svg viewBox="0 0 40 40" className="w-6 h-6 shrink-0" aria-hidden="true">
+    <svg viewBox="0 0 40 40" className="w-7 h-7 shrink-0" aria-hidden="true">
       {dots.map((d, i) => (
         <circle key={i} cx={d.cx} cy={d.cy} r={d.r} fill="#ffffff" fillOpacity={d.o} />
       ))}
@@ -70,83 +98,95 @@ function SpribeStaticSphere() {
   );
 }
 
-function UfcWordmark({ className = 'h-8 w-auto' }: { className?: string }) {
+function UfcGeometricWordmark() {
   return (
-    <svg viewBox="0 0 96 34" className={className} aria-label="UFC">
-      <text
-        x="4"
-        y="28"
-        fill="#d1112e"
-        fontFamily="'Arial Black', Impact, 'Inter', sans-serif"
-        fontStyle="italic"
-        fontWeight="900"
-        fontSize="31"
-        letterSpacing="-1.5"
-      >
-        UFC
-      </text>
+    <svg viewBox="0 0 92 32" className="h-[31px] w-auto shrink-0" aria-label="UFC">
+      <g transform="translate(11, 2) skewX(-14)" fill="#d1112e">
+        <path d="M0 0 H7 V20.2 C7 21.8 8.2 22.4 11.6 22.4 C15 22.4 16.2 21.8 16.2 20.2 V0 H23.2 V20.8 C23.2 25.8 19.4 28 11.6 28 C3.8 28 0 25.8 0 20.8 Z" />
+        <path d="M28 0 H50.5 L48.8 5.6 H35 V11.2 H46.8 L45.2 16.5 H35 V28 H28 Z" />
+        <path d="M76 6.8 L73.5 1.8 C71 0.5 68.2 0 64.5 0 C56.6 0 53 4.6 53 14 C53 23.4 56.6 28 64.5 28 C68.4 28 71.6 27.2 74 25.8 L76 20.5 C73.2 22 70.2 22.4 65 22.4 C61.2 22.4 59.8 20.4 59.8 14 C59.8 7.6 61.2 5.6 65 5.6 C69.8 5.6 72.8 6 76 6.8 Z" />
+      </g>
     </svg>
   );
 }
 
-function AviatorScriptWordmark({ className = 'h-7 w-auto' }: { className?: string }) {
+function StaticAvatarCluster() {
   return (
-    <svg viewBox="0 0 132 38" className={className} aria-label="Aviator">
-      <text
-        x="2"
-        y="30"
-        fill="#e50539"
-        fontFamily="Georgia, 'Times New Roman', serif"
-        fontStyle="italic"
-        fontWeight="700"
-        fontSize="31"
-        letterSpacing="-0.5"
-      >
-        Aviator
-      </text>
+    <div className="flex -space-x-2 shrink-0" aria-hidden="true">
+      <span className="w-[24px] h-[24px] rounded-full border-[1.5px] border-[#4ade80]/85 bg-[#0f172a] overflow-hidden flex items-center justify-center">
+        <svg viewBox="0 0 24 24" className="w-full h-full">
+          <circle cx="12" cy="12" r="11" fill="#131c2e" />
+          <circle cx="12" cy="12" r="7.5" fill="none" stroke="#eab308" strokeWidth="1.5" strokeDasharray="3 2" />
+          <circle cx="12" cy="12" r="3" fill="#e2e8f0" />
+        </svg>
+      </span>
+      <span className="w-[24px] h-[24px] rounded-full border-[1.5px] border-[#4ade80]/85 bg-[#7c2d12] overflow-hidden flex items-center justify-center">
+        <svg viewBox="0 0 24 24" className="w-full h-full">
+          <circle cx="12" cy="12" r="11" fill="#c2410c" />
+          <path d="M5 17 C8 12, 16 12, 19 17 Z" fill="#fdba74" />
+          <circle cx="12" cy="9" r="3.5" fill="#fed7aa" />
+        </svg>
+      </span>
+    </div>
+  );
+}
+
+function LuckyJackpotPotIcon() {
+  return (
+    <svg viewBox="0 0 36 36" className="w-8 h-8 shrink-0" aria-hidden="true">
+      <circle cx="13" cy="12" r="3.5" fill="#facc15" stroke="#92400e" strokeWidth="0.9" />
+      <circle cx="18" cy="10" r="3.8" fill="#fde047" stroke="#92400e" strokeWidth="0.9" />
+      <circle cx="23" cy="12" r="3.5" fill="#facc15" stroke="#92400e" strokeWidth="0.9" />
+      <path d="M8 14 H28 C29 22, 26 28, 18 28 C10 28, 7 22, 8 14 Z" fill="#78350f" stroke="#f59e0b" strokeWidth="1.2" />
+      <rect x="7" y="13" width="22" height="3.2" rx="1.6" fill="#d97706" stroke="#fde047" strokeWidth="0.8" />
+      <path d="M21 15 L29 8 L28 13 L32 10" fill="none" stroke="#4ade80" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+      <rect x="10" y="24" width="16" height="5.5" rx="2.5" fill="#1d4ed8" stroke="#facc15" strokeWidth="1" />
+      <circle cx="14" cy="26.7" r="1.1" fill="#fde047" />
+      <circle cx="18" cy="26.7" r="1.1" fill="#fde047" />
+      <circle cx="22" cy="26.7" r="1.1" fill="#fde047" />
     </svg>
   );
 }
 
 function StaticBetCard({ showMinusToggle }: { showMinusToggle?: boolean }) {
   return (
-    <div className="rounded-[15px] bg-[#1b1c1d] p-2 space-y-1.5 border border-[#232528]/80">
+    <div className="rounded-[16px] bg-[#1b1c1d] px-2.5 py-2 space-y-2 border border-[#232528]/80">
       <div className="relative flex items-center justify-center">
         <div className="inline-flex p-[2px] rounded-full bg-[#141516]">
-          <span className="px-8 py-1 rounded-full bg-[#2c2d30] text-[12px] font-medium text-white leading-none">
+          <span className="px-10 py-1 rounded-full bg-[#2c2d30] text-[12px] font-medium text-white leading-none">
             Bet
           </span>
-          <span className="px-8 py-1 rounded-full text-[12px] font-medium text-[#9ca3af] leading-none">
+          <span className="px-10 py-1 rounded-full text-[12px] font-medium text-[#7e838c] leading-none">
             Auto
           </span>
         </div>
         {showMinusToggle && (
           <span
             aria-hidden="true"
-            className="absolute right-0 w-6 h-6 rounded-full bg-[#26282a] text-[#9ca3af] flex items-center justify-center"
+            className="absolute right-0 w-7 h-7 rounded-full bg-[#26282a] text-[#848992] flex items-center justify-center"
           >
             <MinusSquare className="w-3.5 h-3.5" />
           </span>
         )}
       </div>
 
-      <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.22fr)] gap-2 items-stretch">
+      <div className="grid grid-cols-[minmax(0,0.92fr)_minmax(0,1.15fr)] gap-2 items-stretch">
         <div className="min-w-0 flex flex-col justify-between gap-1.5">
           <div className="h-[34px] rounded-full bg-[#0d0e0f] px-1.5 flex items-center justify-between border border-[#2a2b2d]">
-            <span className="w-6 h-6 rounded-full bg-[#2c2d30] text-slate-200 flex items-center justify-center shrink-0">
+            <span className="w-6 h-6 rounded-full bg-[#2c2d30] text-[#b4b8c0] flex items-center justify-center shrink-0">
               <Minus className="w-3.5 h-3.5" />
             </span>
-            <span className="text-[15px] font-bold text-white tabular-nums">4.00</span>
-            <span className="w-6 h-6 rounded-full bg-[#2c2d30] text-slate-200 flex items-center justify-center shrink-0">
+            <span className="text-[15.5px] font-bold text-white tabular-nums">5.00</span>
+            <span className="w-6 h-6 rounded-full bg-[#2c2d30] text-[#b4b8c0] flex items-center justify-center shrink-0">
               <Plus className="w-3.5 h-3.5" />
             </span>
           </div>
 
-          <div className="grid grid-cols-2 gap-1">
+          <div className="grid grid-cols-2 gap-1.5">
             {PRESETS.map((amount) => (
               <span
                 key={amount}
-                className="h-[24px] rounded-full bg-[#141516] border border-[#232528] text-[12px] font-medium text-[#c0c4ca] tabular-nums flex items-center justify-center"
+                className="h-[23px] rounded-full bg-[#141516] border border-[#232528] text-[12px] font-medium text-[#7d828b] tabular-nums flex items-center justify-center"
               >
                 {amount}
               </span>
@@ -154,10 +194,10 @@ function StaticBetCard({ showMinusToggle }: { showMinusToggle?: boolean }) {
           </div>
         </div>
 
-        <div className="min-h-[88px] rounded-[16px] bg-[#28a909] border border-[#b2f1a2]/85 shadow-[inset_0_1px_0_rgba(255,255,255,0.45)] text-white flex flex-col items-center justify-center select-none">
-          <span className="text-[19px] font-medium leading-tight">Bet</span>
-          <span className="text-[20px] font-semibold tabular-nums leading-tight mt-0.5">
-            4.00 <span className="text-[15px] font-normal">ETB</span>
+        <div className="min-h-[86px] rounded-[16px] bg-[#28a909] border border-[#9be888]/85 shadow-[inset_0_1px_0_rgba(255,255,255,0.45)] text-white flex flex-col items-center justify-center select-none">
+          <span className="text-[19px] font-normal leading-tight">Bet</span>
+          <span className="text-[20px] font-normal tabular-nums leading-tight mt-0.5">
+            5.00 <span className="text-[17px] font-normal">ETB</span>
           </span>
         </div>
       </div>
@@ -166,7 +206,7 @@ function StaticBetCard({ showMinusToggle }: { showMinusToggle?: boolean }) {
 }
 
 /**
- * Pure code-rendered static Aviator screen matching the user's screenshot
+ * Pure code-rendered static Aviator screen matching the user's reference screenshot
  * with zero motion, timers, animation loops, or audio.
  */
 export function StaticAviatorScreen({ onClose, onOpenChat }: StaticAviatorScreenProps) {
@@ -177,54 +217,59 @@ export function StaticAviatorScreen({ onClose, onOpenChat }: StaticAviatorScreen
       aria-label="Aviator"
       className="fixed inset-0 z-[70] bg-[#0e0f10] text-slate-100 flex flex-col overflow-hidden font-['Inter',sans-serif]"
     >
-      {/* Top Black Title Bar */}
-      <header className="h-[46px] px-4 bg-black flex items-center justify-between shrink-0">
-        <span className="text-[17px] font-bold tracking-tight text-white lowercase">
-          aviator
-        </span>
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Close Aviator"
-          className="w-9 h-9 rounded-full bg-[#1a1a1a] hover:bg-[#262626] text-white flex items-center justify-center cursor-pointer"
-        >
-          <X className="w-4.5 h-4.5" strokeWidth={2.2} />
-        </button>
-      </header>
+      {/* Top Game Header */}
+      <header className="h-[46px] px-3 bg-[#1b1c1d] border-b border-[#242628] flex items-center justify-between shrink-0">
+        <div className="flex items-center gap-2.5 shrink-0">
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close Aviator"
+            className="rounded-full flex items-center justify-center hover:brightness-110 cursor-pointer"
+          >
+            <PurpleWheelIcon />
+          </button>
+          <img
+            src="/assets/zplay/aviator_wordmark.png"
+            alt="Aviator"
+            draggable={false}
+            className="h-[24px] w-auto object-contain select-none"
+          />
+        </div>
 
-      {/* Secondary Game Header */}
-      <div className="h-[42px] px-3 bg-[#1b1c1d] border-t border-b border-[#252628] flex items-center justify-between shrink-0">
-        <AviatorScriptWordmark className="h-7 w-auto shrink-0" />
-        <div className="flex items-center gap-3 shrink-0">
-          <span className="text-[15px] font-bold tabular-nums whitespace-nowrap">
-            <span className="text-[#28a909]">4.20</span>{' '}
-            <span className="text-[13px] font-semibold text-[#9ca3af]">ETB</span>
-          </span>
-          <span className="text-[#9ca3af] flex items-center justify-center" aria-hidden="true">
-            <Menu className="w-5 h-5" />
+        <div className="flex items-center gap-2 shrink-0">
+          <span className="text-[15px] font-bold text-white tabular-nums tracking-tight whitespace-nowrap mr-1">
+            0.00 ETB
           </span>
           <button
             type="button"
             onClick={onOpenChat}
             aria-label="Open support chat"
-            className="text-[#9ca3af] hover:text-white flex items-center justify-center cursor-pointer"
+            className="w-[30px] h-[30px] rounded-full bg-[#2a2c2f] hover:bg-[#35383c] text-[#e2e4e9] flex items-center justify-center cursor-pointer"
           >
-            <MessageCircle className="w-5 h-5" />
+            <svg viewBox="0 0 24 24" className="w-4 h-4 fill-current" aria-hidden="true">
+              <path d="M12 3C6.48 3 2 6.82 2 11.5c0 2.13.94 4.08 2.49 5.56L3.6 20.6a.6.6 0 0 0 .82.7l3.78-1.64A11.3 11.3 0 0 0 12 20c5.52 0 10-3.82 10-8.5S17.52 3 12 3Z" />
+            </svg>
           </button>
+          <span
+            aria-hidden="true"
+            className="w-[30px] h-[30px] rounded-full bg-[#2a2c2f] text-[#e2e4e9] flex items-center justify-center"
+          >
+            <Menu className="w-4 h-4" />
+          </span>
         </div>
-      </div>
+      </header>
 
       {/* Scrollable Static Body */}
-      <div className="flex-1 overflow-y-auto z-scroll">
-        <div className="max-w-lg mx-auto px-2 py-2 space-y-2">
+      <div className="flex-1 min-h-0 overflow-y-auto z-scroll">
+        <div className="max-w-lg mx-auto min-h-full px-2 pt-1.5 pb-0 flex flex-col gap-2">
           {/* Static History Multiplier Strip */}
-          <div className="relative flex items-center gap-2 px-1 h-[28px]">
+          <div className="relative flex items-center gap-1.5 px-1 h-[30px] shrink-0">
             <div className="relative flex-1 min-w-0 overflow-hidden">
-              <div className="flex items-center gap-3 leading-none whitespace-nowrap">
+              <div className="flex items-center gap-2.5 leading-none whitespace-nowrap">
                 {STATIC_HISTORY.map((item, idx) => (
                   <span
                     key={`${item.label}-${idx}`}
-                    className={`text-[13px] font-bold tabular-nums leading-none shrink-0 ${item.colorClass}`}
+                    className={`text-[12.5px] font-bold tabular-nums leading-none shrink-0 ${item.colorClass}`}
                   >
                     {item.label}
                   </span>
@@ -234,14 +279,14 @@ export function StaticAviatorScreen({ onClose, onOpenChat }: StaticAviatorScreen
             </div>
             <span
               aria-hidden="true"
-              className="h-6 px-2.5 rounded-full bg-[#222426] border border-[#3a3d42] text-slate-300 inline-flex items-center justify-center shrink-0"
+              className="h-[22px] px-2.5 rounded-full bg-[#222426] border border-[#3a3d42] text-[#9ca3af] inline-flex items-center justify-center shrink-0"
             >
               <MoreHorizontal className="w-4 h-4" />
             </span>
           </div>
 
           {/* Static Black Sunburst Stage */}
-          <div className="relative rounded-[16px] overflow-hidden bg-black border border-[#242629] h-[238px] select-none">
+          <div className="relative rounded-[16px] overflow-hidden bg-black border border-[#242629] h-[222px] select-none shrink-0">
             {/* Static bottom-left sunburst rays */}
             <div
               aria-hidden="true"
@@ -257,70 +302,65 @@ export function StaticAviatorScreen({ onClose, onOpenChat }: StaticAviatorScreen
               src="/assets/zplay/aviator_plane.png"
               alt="Aviator aircraft"
               draggable={false}
-              className="pointer-events-none absolute left-2 bottom-2 w-[88px] h-auto z-10 rotate-[4deg]"
+              className="pointer-events-none absolute left-2 bottom-2 w-[90px] h-auto z-10 rotate-[3deg]"
             />
 
             {/* Centered Static Lockup */}
-            <div className="relative z-20 h-full flex flex-col items-center justify-center text-center px-3 pb-2">
-              <div className="flex items-center gap-2.5">
-                <UfcWordmark className="h-8 w-auto" />
-                <span className="h-11 w-[1.5px] bg-white/40 rounded-full" />
+            <div className="relative z-20 h-full flex flex-col items-center justify-center text-center px-3 pb-1">
+              <div className="flex items-center gap-3.5">
+                <UfcGeometricWordmark />
+                <span className="h-[44px] w-[1px] bg-white/45 rounded-full" />
                 <div className="flex flex-col items-center leading-none gap-0.5">
                   <img
                     src="/assets/zplay/aviator_plane.png"
                     alt=""
                     aria-hidden="true"
                     draggable={false}
-                    className="w-[48px] h-auto"
+                    className="w-[50px] h-auto -rotate-[4deg]"
                   />
-                  <AviatorScriptWordmark className="h-[22px] w-auto" />
+                  <img
+                    src="/assets/zplay/aviator_wordmark.png"
+                    alt="Aviator"
+                    draggable={false}
+                    className="h-[19px] w-auto object-contain select-none"
+                  />
                 </div>
               </div>
 
-              <p className="mt-1 text-[12px] font-extrabold tracking-[0.14em] text-white uppercase leading-none">
+              <p className="mt-1.5 text-[12.5px] font-extrabold tracking-[0.07em] text-white uppercase leading-none">
                 OFFICIAL PARTNERS
               </p>
 
-              {/* Static Red Progress Bar */}
-              <div className="w-[224px] h-[4.5px] rounded-full bg-[#3a3c40] overflow-hidden mt-2">
-                <div className="h-full w-[78%] bg-[#df062c] rounded-full" />
+              {/* Static Red Progress Bar (44%) */}
+              <div className="w-[228px] h-[3.5px] rounded-full bg-[#3a3c40] overflow-hidden mt-2">
+                <div className="h-full w-[44%] bg-[#df062c] rounded-full" />
               </div>
 
               {/* Static Olive-Green Badge Card */}
-              <div className="mt-2.5 px-4 py-2 rounded-[11px] bg-gradient-to-b from-[#1a260d]/95 to-[#0f1607]/95 border border-[#619426] flex flex-col items-center gap-1.5 shadow-[0_6px_22px_rgba(0,0,0,0.65)]">
+              <div className="mt-2 px-3.5 py-2 rounded-[10px] bg-gradient-to-b from-[#1e2b10]/95 to-[#101607]/95 border border-[#619426] flex flex-col items-center gap-1.5 shadow-[0_6px_20px_rgba(0,0,0,0.65)]">
                 <div className="flex items-center gap-2">
                   <SpribeStaticSphere />
-                  <span className="text-[18px] font-extrabold tracking-[0.06em] text-white leading-none">
+                  <span className="text-[17px] font-extrabold tracking-[0.05em] text-white leading-none">
                     SPRIBE
                   </span>
                 </div>
-                <span className="inline-flex items-center gap-2 pl-3 pr-1 py-1 rounded-full border border-[#629e21] bg-black/55 text-[11px] font-semibold text-white leading-none">
+                <span className="inline-flex items-center gap-2 pl-2.5 pr-1 py-0.5 rounded-full border border-[#629e21] bg-black/50 text-[10.5px] font-semibold text-[#eaf5d8] leading-none">
                   Official Game
                   <span className="w-4 h-4 rounded-full bg-[#28a909] flex items-center justify-center text-white">
-                    <Check className="w-2.5 h-2.5" strokeWidth={3.2} />
+                    <Check className="w-2.5 h-2.5" strokeWidth={3} />
                   </span>
                 </span>
-                <span className="text-[10.5px] text-white/85 leading-none">
+                <span className="text-[10px] text-white/85 leading-none">
                   Since 2019
                 </span>
               </div>
             </div>
 
             {/* Static Bottom-Right Players Pill */}
-            <div className="absolute bottom-2.5 right-2.5 z-10 flex items-center gap-2 px-2.5 py-1 rounded-full bg-black/80 border border-white/15">
-              <div className="flex -space-x-2 shrink-0">
-                <span className="w-6 h-6 rounded-full border-[1.5px] border-white/75 bg-gradient-to-br from-slate-500 to-slate-800 flex items-center justify-center text-white">
-                  <Compass className="w-3 h-3" strokeWidth={2.3} />
-                </span>
-                <span className="w-6 h-6 rounded-full border-[1.5px] border-white/75 bg-gradient-to-br from-amber-400 to-orange-600 flex items-center justify-center text-white">
-                  <Crown className="w-3 h-3" strokeWidth={2.3} />
-                </span>
-                <span className="w-6 h-6 rounded-full border-[1.5px] border-white/75 bg-gradient-to-br from-emerald-400 to-teal-700 flex items-center justify-center text-white">
-                  <Anchor className="w-3 h-3" strokeWidth={2.3} />
-                </span>
-              </div>
-              <span className="text-[13px] font-bold text-white tabular-nums pr-0.5 leading-none">
-                87
+            <div className="absolute bottom-2 right-2 z-10 flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-black/80 border border-white/15">
+              <StaticAvatarCluster />
+              <span className="text-[12.5px] font-bold text-white tabular-nums pr-0.5 leading-none">
+                52
               </span>
             </div>
           </div>
@@ -330,36 +370,58 @@ export function StaticAviatorScreen({ onClose, onOpenChat }: StaticAviatorScreen
           <StaticBetCard showMinusToggle />
 
           {/* Static All Bets Summary Card */}
-          <section className="rounded-[16px] bg-[#1b1c1d] p-2.5 space-y-2.5 border border-[#232528]/80">
-            <div className="grid grid-cols-3 p-[3px] rounded-full bg-[#141516]">
+          <section className="flex-1 rounded-t-[16px] bg-[#1b1c1d] p-2.5 space-y-2 border border-b-0 border-[#232528]/80">
+            <div className="grid grid-cols-3 p-[2px] rounded-full bg-[#141516]">
               <span className="py-1.5 rounded-full bg-[#2c2d30] text-[12px] font-medium text-white text-center leading-none">
                 All Bets
               </span>
-              <span className="py-1.5 rounded-full text-[12px] font-medium text-[#9ca3af] text-center leading-none">
+              <span className="py-1.5 rounded-full text-[12px] font-medium text-[#8a8f98] text-center leading-none">
                 Previous
               </span>
-              <span className="py-1.5 rounded-full text-[12px] font-medium text-[#9ca3af] text-center leading-none">
+              <span className="py-1.5 rounded-full text-[12px] font-medium text-[#8a8f98] text-center leading-none">
                 Top
               </span>
             </div>
 
-            <div className="rounded-[12px] bg-[#141516]/65 px-3 pt-2.5 pb-2 space-y-2 border border-[#252629]">
-              <div className="flex items-end justify-between">
-                <p className="text-[12px] font-semibold text-white tabular-nums leading-none">
-                  128/128 <span className="text-[#9ca3af] font-normal">Bets</span>
+            <div className="rounded-[12px] bg-[#141516]/65 px-3 pt-2.5 pb-2 space-y-1.5 border border-[#252629]">
+              <div className="flex items-center justify-between">
+                <StaticAvatarCluster />
+                <p className="text-[19px] font-bold text-white tabular-nums leading-none">
+                  0.00
                 </p>
-                <div className="text-right tabular-nums leading-tight">
-                  <p className="text-[20px] font-bold text-white">0.00</p>
-                  <p className="text-[11px] text-[#9ca3af]">Total win ETB</p>
-                </div>
+              </div>
+              <div className="flex items-center justify-between">
+                <p className="text-[11.5px] font-semibold text-white tabular-nums leading-none">
+                  52/52 <span className="text-[#8a8f98] font-normal">Bets</span>
+                </p>
+                <p className="text-[11px] text-[#8a8f98] leading-none">
+                  Total win ETB
+                </p>
               </div>
               <div className="h-[3px] rounded-full bg-[#2c2d30] overflow-hidden">
-                <div className="h-full w-[52%] bg-[#4eaf11] rounded-full" />
+                <div className="h-full w-[42%] bg-[#4eaf11] rounded-full" />
               </div>
             </div>
           </section>
         </div>
       </div>
+
+      {/* Pinned Lucky Jackpot Bottom Bar */}
+      <footer className="h-[44px] px-3 bg-[#22232b] border-t border-white/10 flex items-center justify-between shrink-0">
+        <LuckyJackpotPotIcon />
+        <div className="text-center leading-tight">
+          <span className="block text-[10px] text-white/60 font-medium">
+            Lucky Jackpot
+          </span>
+          <span className="block text-[14px] font-bold text-white tabular-nums">
+            2 034.10 <span className="text-[12px] font-semibold text-white/90">ETB</span>
+          </span>
+        </div>
+        <div className="flex items-center gap-3 text-[#9ca3af] shrink-0" aria-hidden="true">
+          <ChevronUp className="w-4 h-4" />
+          <Bell className="w-4 h-4" />
+        </div>
+      </footer>
     </div>
   );
 }
