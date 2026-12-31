@@ -780,6 +780,12 @@ export function createApiRouter() {
     res.json(aviatorServer.getState(resolved?.user.id ?? null));
   });
 
+  router.post('/aviator/prepare-launch', (req, res) => {
+    aviatorServer.prepareLaunchRound();
+    const resolved = resolveSessionUser(req);
+    res.json(aviatorServer.getState(resolved?.user.id ?? null));
+  });
+
   router.get('/aviator/history', (_req, res) => {
     res.json({ history: aviatorServer.getHistory() });
   });

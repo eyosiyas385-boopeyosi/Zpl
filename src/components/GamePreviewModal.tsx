@@ -23,12 +23,23 @@ export function GamePreviewModal({
   const closeTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
+    if (game.isCrash) {
+      [
+        '/assets/zplay/aviator_wordmark.png',
+        '/assets/aistudio/career_ce1aed6d.png',
+        '/assets/aistudio/images__2__1c15e2c6.jpeg',
+        '/assets/aistudio/1798692879344_a2f1c95b.jpg',
+      ].forEach((src) => {
+        const img = new Image();
+        img.src = src;
+      });
+    }
     return () => {
       if (closeTimerRef.current !== null) {
         window.clearTimeout(closeTimerRef.current);
       }
     };
-  }, []);
+  }, [game.isCrash]);
 
   const handleClose = useCallback(() => {
     if (closing) return;

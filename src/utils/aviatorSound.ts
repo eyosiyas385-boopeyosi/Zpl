@@ -120,22 +120,8 @@ class AviatorSoundEngine {
   }
 
   private startMusicLoop(): void {
-    if (!this.ctx || !this.musicGain || !this.enabled || !this.active) return;
-    if (this.schedulerId !== null) return;
-
-    this.nextNoteTime = this.ctx.currentTime + 0.05;
-    this.schedulerId = window.setInterval(() => {
-      if (!this.ctx || !this.musicGain || !this.enabled || !this.active) {
-        this.stopMusicLoop();
-        return;
-      }
-      const lookahead = 0.14;
-      while (this.nextNoteTime < this.ctx.currentTime + lookahead) {
-        this.scheduleStep(this.stepIndex, this.nextNoteTime);
-        this.nextNoteTime += EIGHTH_SEC;
-        this.stepIndex = (this.stepIndex + 1) % (CHORDS.length * 8);
-      }
-    }, 55);
+    // Background music removed per user request; keep loop disabled.
+    this.stopMusicLoop();
   }
 
   private stopMusicLoop(): void {

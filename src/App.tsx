@@ -259,13 +259,7 @@ export default function App() {
           <HomeView
             onSelectTab={selectTab}
             onSelectSportsFilter={handleSelectSportsFilter}
-            onLaunchGame={(game) => {
-              if (game.id === 'aviator') {
-                setActiveCrashGame(game);
-              } else {
-                setPreviewGame(game);
-              }
-            }}
+            onLaunchGame={(game) => setPreviewGame(game)}
             onOpenDeposit={openDeposit}
             onOpenWithdraw={openWithdraw}
             onOpenHowTo={(type) => setHowToMode(type)}
@@ -311,13 +305,7 @@ export default function App() {
           <GamesView
             favorites={prefs.favorites}
             onToggleFavorite={handleToggleFavoriteGame}
-            onLaunchGame={(game) => {
-              if (game.id === 'aviator') {
-                setActiveCrashGame(game);
-              } else {
-                setPreviewGame(game);
-              }
-            }}
+            onLaunchGame={(game) => setPreviewGame(game)}
             onOpenDeposit={openDeposit}
             onOpenWithdraw={openWithdraw}
             onOpenHowTo={(type) => setHowToMode(type)}
@@ -330,13 +318,7 @@ export default function App() {
           <PopularView
             favorites={prefs.favorites}
             onToggleFavorite={handleToggleFavoriteGame}
-            onLaunchGame={(game) => {
-              if (game.id === 'aviator') {
-                setActiveCrashGame(game);
-              } else {
-                setPreviewGame(game);
-              }
-            }}
+            onLaunchGame={(game) => setPreviewGame(game)}
             onOpenDeposit={openDeposit}
             onOpenWithdraw={openWithdraw}
             onOpenHowTo={(type) => setHowToMode(type)}

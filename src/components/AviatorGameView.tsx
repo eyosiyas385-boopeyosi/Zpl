@@ -20,31 +20,27 @@ import {
   Compass,
   Crown,
   Star,
-  Megaphone,
-  Phone,
-  Mail,
-  User,
   ArrowLeft,
   ShieldCheck,
   X,
 } from 'lucide-react';
 import type { GameItem } from '../utils/betting';
-import { formatEtb, formatGmtPlus3Date, formatSpacedEtb } from '../utils/betting';
+import { formatEtb, formatSpacedEtb } from '../utils/betting';
 import {
   apiRequest,
   makeIdempotencyKey,
   type AviatorStateResponse,
   type PublicUser,
 } from '../lib/api';
-import { ZplayLogo } from './ZplayLogo';
-import { StaticAviatorScreen } from './StaticAviatorScreen';
 import {
+  AVIATOR_INTRO_TOTAL_MS,
   calculateCashout,
   computeFlightCoords,
   countJoinedDuringWait,
   generateSimulatedBets,
   getInitialHistory,
   multiplierAtElapsedMs,
+  resolveAviatorIntroStep,
   resolveSimulatedCashouts,
   type SimulatedBet,
 } from '../utils/aviatorEngine';
@@ -62,13 +58,7 @@ interface AviatorGameViewProps {
   onOpenChat: () => void;
 }
 
-type RoundPhase =
-  | 'zplay-loading'
-  | 'spribe-splash'
-  | 'connecting'
-  | 'waiting'
-  | 'flying'
-  | 'crashed';
+type RoundPhase = 'waiting' | 'flying' | 'crashed';
 type BetsTab = 'all' | 'previous' | 'top';
 type InGamePanelTab = 'jackpot' | 'tournaments' | 'notifications';
 
@@ -93,12 +83,9 @@ interface BetPanelState {
 }
 
 const PRESET_AMOUNTS = [16, 40, 80, 400];
-const ZPLAY_REDIRECT_MS = 1050;
-const SPRIBE_SPLASH_MS = 2500;
-const CONNECTING_MS = 900;
 const WAITING_DURATION_MS = 5000;
 const CRASHED_HOLD_MS = 2500;
-const FLY_OFF_DURATION_MS = 460;
+const FLY_OFF_DURATION_MS = 420;
 const CUSTOM_AVIATOR_IFRAME_URL =
   (import.meta.env.VITE_AVIATOR_GAME_URL as string | undefined)?.trim() || '';
 
@@ -109,7 +96,35 @@ function getRealMultiplierColor(val: number): string {
   return 'text-[#34b4ff]';
 }
 
-/** Crisp dotted-matrix sphere emblem for the Zplay waiting & splash cards. */
+/** Global SVG color-key filters for the user's official SPRIBE, UFC, and Aviator logos. */
+function LiveLogoFilterDefs() {
+  return (
+    <svg className="sr-only w-0 h-0" aria-hidden="true">
+      <defs>
+        <filter id="liveSpribeWhiteInk" colorInterpolationFilters="sRGB">
+          <feColorMatrix
+            type="matrix"
+            values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  -0.45 -0.45 -0.45 1.15 0"
+          />
+        </filter>
+        <filter id="liveUfcRedInk" colorInterpolationFilters="sRGB">
+          <feColorMatrix
+            type="matrix"
+            values="0.96 0 0 0 0  0 0.22 0 0 0  0 0 0.22 0 0  1.6 -1.9 0 0 -0.12"
+          />
+        </filter>
+        <filter id="liveAviatorPlaneRed" colorInterpolationFilters="sRGB">
+          <feColorMatrix
+            type="matrix"
+            values="1.06 0 0 0 0  0 0.3 0 0 0  0 0 0.5 0 0  2.6 -2.8 0 0 -0.24"
+          />
+        </filter>
+      </defs>
+    </svg>
+  );
+}
+
+/** Crisp dotted-matrix sphere emblem (retained for JetX fallback). */
 function SpribeDotSphere({ className = 'w-11 h-11' }: { className?: string }) {
   const dots = useMemo(() => {
     const out: Array<{ cx: number; cy: number; r: number; o: number }> = [];
@@ -153,6 +168,59 @@ function SpribeDotSphere({ className = 'w-11 h-11' }: { className?: string }) {
   );
 }
 
+function SpribeOfficialLogo({ variant = 'card' }: { variant?: 'card' | 'splash' }) {
+  const wrapperClass =
+    variant === 'splash'
+      ? 'w-[172px] h-[52px] overflow-hidden flex items-center justify-center shrink-0'
+      : 'w-[96px] h-[29px] overflow-hidden flex items-center justify-center shrink-0';
+  const imgClass =
+    variant === 'splash'
+      ? 'h-[132px] w-auto max-w-none select-none pointer-events-none'
+      : 'h-[74px] w-auto max-w-none select-none pointer-events-none';
+  return (
+    <div className={wrapperClass}>
+      <img
+        src="/assets/aistudio/career_ce1aed6d.png"
+        alt="SPRIBE"
+        draggable={false}
+        style={{ filter: 'url(#liveSpribeWhiteInk)' }}
+        className={imgClass}
+      />
+    </div>
+  );
+}
+
+function UfcOfficialLogo() {
+  return (
+    <div className="w-[82px] sm:w-[96px] h-[28px] sm:h-[32px] overflow-hidden flex items-center justify-center shrink-0">
+      <img
+        src="/assets/aistudio/images__2__1c15e2c6.jpeg"
+        alt="UFC"
+        draggable={false}
+        style={{ filter: 'url(#liveUfcRedInk)' }}
+        className="h-[44px] sm:h-[50px] w-auto max-w-none select-none pointer-events-none"
+      />
+    </div>
+  );
+}
+
+function LuckyJackpotPotIcon() {
+  return (
+    <svg viewBox="0 0 36 36" className="w-8 h-8 shrink-0" aria-hidden="true">
+      <circle cx="13" cy="12" r="3.5" fill="#facc15" stroke="#92400e" strokeWidth="0.9" />
+      <circle cx="18" cy="10" r="3.8" fill="#fde047" stroke="#92400e" strokeWidth="0.9" />
+      <circle cx="23" cy="12" r="3.5" fill="#facc15" stroke="#92400e" strokeWidth="0.9" />
+      <path d="M8 14 H28 C29 22, 26 28, 18 28 C10 28, 7 22, 8 14 Z" fill="#78350f" stroke="#f59e0b" strokeWidth="1.2" />
+      <rect x="7" y="13" width="22" height="3.2" rx="1.6" fill="#d97706" stroke="#fde047" strokeWidth="0.8" />
+      <path d="M21 15 L29 8 L28 13 L32 10" fill="none" stroke="#4ade80" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+      <rect x="10" y="24" width="16" height="5.5" rx="2.5" fill="#1d4ed8" stroke="#facc15" strokeWidth="1" />
+      <circle cx="14" cy="26.7" r="1.1" fill="#fde047" />
+      <circle cx="18" cy="26.7" r="1.1" fill="#fde047" />
+      <circle cx="22" cy="26.7" r="1.1" fill="#fde047" />
+    </svg>
+  );
+}
+
 /** Aviator script wordmark from user's uploaded artwork. */
 function AviatorWordmark({
   color = '#e50539',
@@ -184,16 +252,42 @@ function AviatorWordmark({
 }
 
 /** Purple roulette/wheel badge seen on the left of the Aviator top bar & More Games tooltip. */
-function PurpleMoreGamesIcon({ className = 'w-7 h-7' }: { className?: string }) {
+function PurpleMoreGamesIcon({ className = 'w-[30px] h-[30px]' }: { className?: string }) {
+  const sectors = [0, 45, 90, 135, 180, 225, 270, 315];
   return (
-    <span
-      className={`${className} rounded-full bg-gradient-to-br from-[#a855f7] via-[#7e22ce] to-[#581c87] border border-white/40 flex items-center justify-center shrink-0 shadow-[0_0_12px_rgba(168,85,247,0.45)]`}
-    >
-      <svg viewBox="0 0 24 24" className="w-4 h-4" aria-hidden="true">
-        <circle cx="12" cy="12" r="8.5" fill="none" stroke="#ffffff" strokeWidth="1.6" strokeDasharray="3 2" opacity="0.85" />
-        <circle cx="12" cy="12" r="4.2" fill="#ffffff" />
-      </svg>
-    </span>
+    <svg viewBox="0 0 36 36" className={`${className} shrink-0`} aria-hidden="true">
+      <defs>
+        <linearGradient id="liveWheelRing" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="#d8b4fe" />
+          <stop offset="50%" stopColor="#8b5cf6" />
+          <stop offset="100%" stopColor="#5b21b6" />
+        </linearGradient>
+        <radialGradient id="liveHubGrad" cx="42%" cy="36%" r="65%">
+          <stop offset="0%" stopColor="#ffffff" />
+          <stop offset="100%" stopColor="#ede9fe" />
+        </radialGradient>
+      </defs>
+      <circle cx="18" cy="18" r="17.2" fill="url(#liveWheelRing)" />
+      <circle cx="18" cy="18" r="15.4" fill="#6d28d9" />
+      <g>
+        {sectors.map((deg, i) => (
+          <path
+            key={deg}
+            d="M18 18 L18 2.6 A15.4 15.4 0 0 1 28.89 7.11 Z"
+            fill={i % 2 === 0 ? '#f5f3ff' : '#7c3aed'}
+            fillOpacity={i % 2 === 0 ? 0.94 : 0.96}
+            transform={`rotate(${deg - 22.5} 18 18)`}
+          />
+        ))}
+      </g>
+      <circle cx="18" cy="18" r="15.4" fill="none" stroke="#c084fc" strokeWidth="1" opacity="0.7" />
+      <circle cx="18" cy="18" r="8.6" fill="url(#liveHubGrad)" stroke="#7c3aed" strokeWidth="0.9" />
+      <g transform="rotate(45 18 18)" fill="#9333ea" opacity="0.72">
+        <rect x="16.5" y="11.8" width="3" height="12.4" rx="1.5" />
+        <rect x="11.8" y="16.5" width="12.4" height="3" rx="1.5" />
+      </g>
+      <circle cx="18" cy="18" r="2.2" fill="#f5f3ff" />
+    </svg>
   );
 }
 
@@ -229,21 +323,11 @@ function RealAviatorPlane({
     );
   }
 
-  const propBlur = 0.22 + Math.abs(Math.sin(propellerPhase * 0.65)) * 0.34;
+  const propBlur = 0.26 + Math.abs(Math.sin(propellerPhase * 0.7)) * 0.4;
   const bladeScaleX = 0.72 + Math.sin(propellerPhase * 0.95) * 0.28;
   const bladeScaleY = 0.9 + Math.cos(propellerPhase * 0.85) * 0.1;
   return (
     <span className={`relative inline-block select-none ${className}`}>
-      <svg className="sr-only w-0 h-0" aria-hidden="true">
-        <defs>
-          <filter id="liveAviatorPlaneRed" colorInterpolationFilters="sRGB">
-            <feColorMatrix
-              type="matrix"
-              values="1.06 0 0 0 0  0 0.3 0 0 0  0 0 0.5 0 0  2.6 -2.8 0 0 -0.24"
-            />
-          </filter>
-        </defs>
-      </svg>
       <img
         src="/assets/aistudio/1798692879344_a2f1c95b.jpg"
         alt="Aviator aircraft"
@@ -254,11 +338,11 @@ function RealAviatorPlane({
       {propellerPhase > 0 && (
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute left-[84%] top-[4%] w-[11%] h-[64%] rounded-full bg-gradient-to-b from-[#ff3b6b]/70 via-[#e50539]/90 to-[#ff3b6b]/70 blur-[2px]"
+          className="pointer-events-none absolute left-[79%] top-[18%] w-[5.5%] h-[48%] rounded-full bg-gradient-to-b from-[#ff3b6b]/55 via-[#e50539]/70 to-[#ff3b6b]/55 blur-[1px]"
           style={{
-            opacity: propBlur,
+            opacity: propBlur * 0.72,
             transformOrigin: '50% 50%',
-            transform: `rotate(-18deg) scale(${bladeScaleX.toFixed(2)}, ${bladeScaleY.toFixed(2)})`,
+            transform: `rotate(-14deg) scale(${bladeScaleX.toFixed(2)}, ${bladeScaleY.toFixed(2)})`,
           }}
         />
       )}
@@ -358,11 +442,6 @@ function createDefaultPanel(amount = 5): BetPanelState {
 }
 
 export function AviatorGameView(props: AviatorGameViewProps) {
-  if (props.game.id !== 'jetx' && !CUSTOM_AVIATOR_IFRAME_URL) {
-    return (
-      <StaticAviatorScreen onClose={props.onClose} onOpenChat={props.onOpenChat} />
-    );
-  }
   return <LiveCrashGameView {...props} />;
 }
 
@@ -377,17 +456,9 @@ function LiveCrashGameView({
   onGrantDemoFunds,
   onOpenChat,
 }: AviatorGameViewProps) {
-  const skipIntro = useMemo(() => {
-    if (typeof window === 'undefined') return false;
-    return new URLSearchParams(window.location.search).get('autostart') === '1';
-  }, []);
-
   const hasExternalUrl = game.id !== 'jetx' && Boolean(CUSTOM_AVIATOR_IFRAME_URL);
   const [useExternalFrame, setUseExternalFrame] = useState<boolean>(hasExternalUrl);
-  const [phase, setPhase] = useState<RoundPhase>(
-    skipIntro ? 'waiting' : game.id === 'jetx' ? 'zplay-loading' : 'spribe-splash'
-  );
-  const [showMoreGamesPill, setShowMoreGamesPill] = useState(false);
+  const [phase, setPhase] = useState<RoundPhase>('waiting');
   const [multiplier, setMultiplier] = useState(1.0);
   const [waitProgress, setWaitProgress] = useState(0);
   const [elapsedMs, setElapsedMs] = useState(0);
@@ -395,11 +466,15 @@ function LiveCrashGameView({
   const [history, setHistory] = useState<number[]>(getInitialHistory);
   const [showAllHistory, setShowAllHistory] = useState(false);
   const [betsTab, setBetsTab] = useState<BetsTab>('all');
-  const [simBets, setSimBets] = useState<SimulatedBet[]>(() => generateSimulatedBets(44));
+  const [simBets, setSimBets] = useState<SimulatedBet[]>(() => generateSimulatedBets(45));
   const [prevBets, setPrevBets] = useState<SimulatedBet[]>([]);
-  const [targetWaitCount, setTargetWaitCount] = useState(55);
-  const [jackpot, setJackpot] = useState(1811.23);
-  const [soundOn, setSoundOn] = useState(true);
+  const [targetWaitCount, setTargetWaitCount] = useState(182);
+  const [totalBetsTarget, setTotalBetsTarget] = useState(258);
+  const [introElapsedMs, setIntroElapsedMs] = useState<number>(() =>
+    hasExternalUrl ? AVIATOR_INTRO_TOTAL_MS : 0
+  );
+  const [jackpot, setJackpot] = useState(33163.81);
+  const [soundOn, setSoundOn] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [fairOpen, setFairOpen] = useState(false);
   const [fairState, setFairState] = useState<AviatorStateResponse | null>(null);
@@ -492,81 +567,41 @@ function LiveCrashGameView({
   // Gentle jackpot ticker matching persistent footer bar in real video
   useEffect(() => {
     const id = window.setInterval(() => {
-      setJackpot((j) => Math.round((j + 0.14 + Math.random() * 1.15) * 100) / 100);
-    }, 950);
+      setJackpot((j) => Math.round((j + 0.14 + Math.random() * 2.45) * 100) / 100);
+    }, 900);
     return () => window.clearInterval(id);
   }, []);
 
-  // Intro launch sequence matched to the provided Aviator URL (black splash + 3-dot ellipsis loader -> Connection... -> live round)
+  // Authentic launch sequence timer (zplay-loading -> dark-handoff -> spribe-splash -> connecting -> live)
+  useEffect(() => {
+    if (useExternalFrame) {
+      setIntroElapsedMs(AVIATOR_INTRO_TOTAL_MS);
+      return;
+    }
+    const start = performance.now();
+    let rafId = 0;
+    const step = (now: number) => {
+      const elapsed = Math.min(AVIATOR_INTRO_TOTAL_MS, Math.max(0, now - start));
+      setIntroElapsedMs(elapsed);
+      if (elapsed < AVIATOR_INTRO_TOTAL_MS) {
+        rafId = window.requestAnimationFrame(step);
+      }
+    };
+    rafId = window.requestAnimationFrame(step);
+    return () => window.cancelAnimationFrame(rafId);
+  }, [useExternalFrame]);
+
+  // Prepare fresh round cleanly on launch & poll authoritative server state smoothly (~200ms)
   useEffect(() => {
     if (useExternalFrame) {
       return;
     }
-    if (skipIntro) {
-      phaseStartRef.current = performance.now();
-      return;
-    }
-
-    if (game.id !== 'jetx') {
-      const tExpandPill = window.setTimeout(() => {
-        setShowMoreGamesPill(true);
-      }, 450);
-
-      const tConnect = window.setTimeout(() => {
-        setShowMoreGamesPill(false);
-        setPhase('connecting');
-      }, 1700);
-
-      const tWaiting = window.setTimeout(() => {
-        phaseStartRef.current = performance.now();
-        setPhase('waiting');
-      }, 1700 + 500);
-
-      return () => {
-        window.clearTimeout(tExpandPill);
-        window.clearTimeout(tConnect);
-        window.clearTimeout(tWaiting);
-      };
-    }
-
-    const tSplash = window.setTimeout(() => {
-      setPhase('spribe-splash');
-    }, 1100);
-
-    const tExpandPill = window.setTimeout(() => {
-      setShowMoreGamesPill(true);
-    }, 1100 + 550);
-
-    const tConnect = window.setTimeout(() => {
-      setShowMoreGamesPill(false);
-      setPhase('connecting');
-    }, 1100 + 2000);
-
-    const tWaiting = window.setTimeout(() => {
-      phaseStartRef.current = performance.now();
-      setPhase('waiting');
-    }, 1100 + 2000 + 800);
-
-    return () => {
-      window.clearTimeout(tSplash);
-      window.clearTimeout(tExpandPill);
-      window.clearTimeout(tConnect);
-      window.clearTimeout(tWaiting);
-    };
-  }, [skipIntro, game.id, useExternalFrame]);
-
-  // Poll authoritative server provably-fair round state (~650ms) when game is live
-  useEffect(() => {
-    if (
-      useExternalFrame ||
-      phase === 'zplay-loading' ||
-      phase === 'spribe-splash' ||
-      phase === 'connecting'
-    ) {
-      return;
-    }
     let cancelled = false;
+    let inFlight = false;
+
     const syncState = async () => {
+      if (inFlight || cancelled) return;
+      inFlight = true;
       try {
         const state = await apiRequest<AviatorStateResponse>('/api/aviator/state');
         if (cancelled) return;
@@ -580,10 +615,11 @@ function LiveCrashGameView({
         if (isNewRound) {
           lastRoundIdRef.current = state.roundId;
           if (state.phase === 'waiting') {
-            const freshPool = generateSimulatedBets(38 + Math.floor(Math.random() * 16));
+            const freshPool = generateSimulatedBets(44 + Math.floor(Math.random() * 10));
             simBetsRef.current = freshPool;
             setSimBets(freshPool);
-            setTargetWaitCount(48 + Math.floor(Math.random() * 14));
+            setTargetWaitCount(158 + Math.floor(Math.random() * 34));
+            setTotalBetsTarget(210 + Math.floor(Math.random() * 78));
             setRoundSeed((s) => s + 1);
           }
         }
@@ -635,10 +671,8 @@ function LiveCrashGameView({
             renderedElapsedRef.current = 0;
             phaseStartRef.current = targetStart;
             setWaitProgress(Math.min(100, (spent / WAITING_DURATION_MS) * 100));
-          } else if (Math.abs(targetStart - phaseStartRef.current) > 900) {
+          } else if (Math.abs(targetStart - phaseStartRef.current) > 450) {
             phaseStartRef.current = targetStart;
-          } else {
-            phaseStartRef.current += (targetStart - phaseStartRef.current) * 0.16;
           }
           phaseRef.current = 'waiting';
           setPhase('waiting');
@@ -687,13 +721,8 @@ function LiveCrashGameView({
             renderedElapsedRef.current = Math.max(0, state.elapsedMs);
             renderedMultRef.current = multiplierAtElapsedMs(state.elapsedMs);
             setMultiplier(renderedMultRef.current);
-          } else {
-            const drift = targetStart - phaseStartRef.current;
-            if (Math.abs(drift) > 950) {
-              phaseStartRef.current = targetStart;
-            } else {
-              phaseStartRef.current += drift * 0.14;
-            }
+          } else if (Math.abs(targetStart - phaseStartRef.current) > 450) {
+            phaseStartRef.current = targetStart;
           }
           phaseRef.current = 'flying';
           setPhase('flying');
@@ -720,19 +749,27 @@ function LiveCrashGameView({
         }
       } catch {
         // Fallback smoothly to visual RAF interpolation if a poll misses
+      } finally {
+        inFlight = false;
       }
     };
-    void syncState();
-    const id = window.setInterval(() => void syncState(), 650);
+
+    let intervalId = 0;
+    void apiRequest<AviatorStateResponse>('/api/aviator/prepare-launch', {
+      method: 'POST',
+    })
+      .catch(() => {})
+      .finally(() => {
+        if (cancelled) return;
+        void syncState();
+        intervalId = window.setInterval(() => void syncState(), 200);
+      });
+
     return () => {
       cancelled = true;
-      window.clearInterval(id);
+      if (intervalId) window.clearInterval(intervalId);
     };
-  }, [
-    useExternalFrame,
-    phase === 'zplay-loading' || phase === 'spribe-splash' || phase === 'connecting',
-    isLoggedIn,
-  ]);
+  }, [useExternalFrame, isLoggedIn]);
 
   const cashOutPanel = useCallback(
     async (which: 1 | 2, _multValue: number) => {
@@ -765,12 +802,7 @@ function LiveCrashGameView({
 
   // Smooth 60fps requestAnimationFrame interpolation between server state polls
   useEffect(() => {
-    if (
-      useExternalFrame ||
-      phase === 'zplay-loading' ||
-      phase === 'spribe-splash' ||
-      phase === 'connecting'
-    ) {
+    if (useExternalFrame) {
       return;
     }
 
@@ -797,10 +829,7 @@ function LiveCrashGameView({
 
     rafId = window.requestAnimationFrame(tick);
     return () => window.cancelAnimationFrame(rafId);
-  }, [
-    useExternalFrame,
-    phase === 'zplay-loading' || phase === 'spribe-splash' || phase === 'connecting',
-  ]);
+  }, [useExternalFrame]);
 
   const handlePanelPrimaryClick = async (which: 1 | 2) => {
     aviatorSound.unlock();
@@ -883,9 +912,9 @@ function LiveCrashGameView({
 
   const ambientGlow = useMemo(() => {
     if (phase !== 'flying') return 'transparent';
-    if (multiplier >= 10) return 'rgba(192, 23, 180, 0.58)';
-    if (multiplier >= 2) return 'rgba(145, 62, 248, 0.54)';
-    return 'rgba(52, 180, 255, 0.5)';
+    if (multiplier >= 10) return 'rgba(192, 23, 180, 0.5)';
+    if (multiplier >= 2) return 'rgba(145, 62, 248, 0.48)';
+    return 'rgba(52, 180, 255, 0.42)';
   }, [phase, multiplier]);
 
   // Progressive arrivals during the 5-second waiting phase
@@ -900,7 +929,7 @@ function LiveCrashGameView({
       return countJoinedDuringWait(targetWaitCount, waitProgress);
     }
     const cashed = simBets.filter((b) => b.cashedOutAt !== null).length;
-    return Math.max(18, targetWaitCount - Math.floor(cashed * 0.65));
+    return Math.max(24, targetWaitCount - Math.floor(cashed * 0.72));
   }, [phase, targetWaitCount, waitProgress, simBets]);
 
   const activeBetsList = useMemo(() => {
@@ -934,24 +963,34 @@ function LiveCrashGameView({
 
   const totalRoundWin = useMemo(() => {
     if (phase === 'waiting') return 0;
-    return simBets.reduce((sum, b) => sum + (b.win ?? 0), 0);
-  }, [phase, simBets]);
+    const scale = totalBetsTarget / Math.max(1, simBets.length);
+    return Math.round(simBets.reduce((sum, b) => sum + (b.win ?? 0), 0) * scale * 100) / 100;
+  }, [phase, simBets, totalBetsTarget]);
 
   const cashedCount = useMemo(
     () => (phase === 'waiting' ? 0 : simBets.filter((b) => b.cashedOutAt !== null).length),
     [phase, simBets]
   );
+  const displayedTotalBets = useMemo(
+    () =>
+      phase === 'waiting'
+        ? countJoinedDuringWait(totalBetsTarget, waitProgress)
+        : totalBetsTarget,
+    [phase, totalBetsTarget, waitProgress]
+  );
+  const displayedActiveBets = useMemo(() => {
+    if (phase === 'waiting') return displayedTotalBets;
+    const scaledCashed = Math.round(
+      (cashedCount / Math.max(1, simBets.length)) * totalBetsTarget
+    );
+    return Math.max(0, totalBetsTarget - scaledCashed);
+  }, [phase, displayedTotalBets, cashedCount, simBets.length, totalBetsTarget]);
   const betProgressPct =
     phase === 'waiting'
       ? 0
       : Math.max(
           0,
-          Math.min(
-            100,
-            Math.round(
-              ((visibleSimBets.length - cashedCount) / Math.max(1, visibleSimBets.length)) * 100
-            )
-          )
+          Math.min(100, Math.round((displayedActiveBets / Math.max(1, totalBetsTarget)) * 100))
         );
 
   const unreadNotifCount = inGameNotifs.filter((n) => n.unread).length;
@@ -1007,7 +1046,7 @@ function LiveCrashGameView({
         <div
           role="region"
           aria-label="In-game jackpots, tournaments, and notifications"
-          className="absolute bottom-[44px] left-0 right-0 bg-[#22232B] border-t border-white/10 shadow-[0_-12px_36px_rgba(0,0,0,0.75)] max-h-[65vh] flex flex-col"
+          className="absolute bottom-[40px] left-0 right-0 bg-[#22232B] border-t border-white/10 shadow-[0_-12px_36px_rgba(0,0,0,0.75)] max-h-[65vh] flex flex-col"
         >
           <div className="px-3 py-2 flex items-center justify-between gap-2 border-b border-white/10">
             <div className="flex items-center gap-1.5">
@@ -1204,25 +1243,15 @@ function LiveCrashGameView({
         </div>
       )}
 
-      <footer className="h-[44px] px-3 sm:px-4 bg-[#22232B] border-t border-white/10 flex items-center justify-between gap-2">
+      <footer className="h-[40px] px-3 sm:px-4 bg-[#22232B] border-t border-white/10 flex items-center justify-between gap-2">
         <div className="flex items-center gap-1.5 shrink-0">
-          {game.id !== 'jetx' && (
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label="Back to Zplay Games"
-              className="w-8 h-8 rounded-lg bg-[#2B2D38] border border-white/10 text-white/85 hover:text-white flex items-center justify-center cursor-pointer"
-            >
-              <ArrowLeft className="w-4 h-4" />
-            </button>
-          )}
           <button
             type="button"
             onClick={() => openWidgetTab('jackpot')}
             aria-label="Open Lucky Jackpot details"
-            className="w-8 h-8 rounded-full bg-gradient-to-br from-[#f5b800] to-[#b45309] flex items-center justify-center shadow hover:brightness-110 transition cursor-pointer"
+            className="rounded-full flex items-center justify-center hover:brightness-110 transition cursor-pointer"
           >
-            <Trophy className="w-4 h-4 text-[#111827]" />
+            <LuckyJackpotPotIcon />
           </button>
           <button
             type="button"
@@ -1304,174 +1333,6 @@ function LiveCrashGameView({
     );
   }
 
-  // STAGE 1: Zplay Redirect / Green Spinner Screen (00:08 - 00:09 in recording)
-  if (phase === 'zplay-loading') {
-    return (
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label={`Loading ${game.title}`}
-        className="fixed inset-0 z-[70] bg-[#09111c] text-slate-100 flex flex-col"
-      >
-        <div className="h-9 w-full bg-[#131d2a] border-b border-[#1d2b3c] flex items-center justify-center px-3">
-          <span className="inline-flex items-center gap-2 text-xs font-medium text-slate-100">
-            <span className="w-6 h-6 rounded-full bg-[#0b131e] flex items-center justify-center">
-              <Megaphone className="w-3.5 h-3.5 text-[#22c55e] -rotate-12" fill="currentColor" />
-            </span>
-            <span>5% daily cashback</span>
-          </span>
-        </div>
-        <div className="px-3 sm:px-5 h-14 flex items-center justify-between bg-[#09111c]">
-          <div className="flex items-center gap-2">
-            <Menu className="w-6 h-6 text-white lg:hidden" strokeWidth={2.1} />
-            <ZplayLogo size="md" />
-          </div>
-          <div className="flex items-center gap-2">
-            <Phone className="w-4 h-4 text-white fill-white" />
-            <Mail className="w-4 h-4 text-white" />
-            <span className="h-9 px-2.5 rounded-lg bg-[#15202e] border border-[#233245] text-white text-xs font-medium inline-flex items-center tabular-nums">
-              {formatEtb(balance)} ETB
-            </span>
-            <User className="w-5 h-5 text-white fill-white" />
-          </div>
-        </div>
-        <div className="h-7 w-full bg-[#0c1623] border-t border-b border-[#182536] flex items-center justify-center text-[12px] font-semibold text-white tracking-wide tabular-nums">
-          {formatGmtPlus3Date()}
-        </div>
-
-        <div className="flex-1 flex items-center justify-center">
-          <div
-            aria-label="Launching game"
-            className="w-12 h-12 rounded-full border-[3px] border-transparent border-t-[#27b952] border-r-[#27b952]/35 animate-spin"
-          />
-        </div>
-      </div>
-    );
-  }
-
-  // STAGE 2: Exact black splash matching URL intro (#000000, main-loading stack, 36x36 #f01d14 spinner-ellipsis)
-  if (phase === 'spribe-splash') {
-    return (
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label={`${game.title} loading`}
-        onPointerDown={() => aviatorSound.unlock()}
-        className="fixed inset-0 z-[70] bg-black text-slate-100 flex flex-col justify-between font-['Inter',sans-serif]"
-      >
-        <header className="h-[40px] px-2 sm:px-3 bg-[#1b1c1d] border-b border-[#252628] flex items-center justify-between shrink-0">
-          <div className="flex items-center">
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label="More Games - Back to Zplay"
-              className={`h-7 rounded-full flex items-center gap-1.5 transition-all duration-300 cursor-pointer overflow-hidden ${
-                showMoreGamesPill
-                  ? 'pl-0.5 pr-3 bg-gradient-to-r from-[#8b5cf6] via-[#7c3aed] to-[#6d28d9] ring-2 ring-[#c4b5fd]/70 shadow-[0_0_18px_rgba(139,92,246,0.55)]'
-                  : 'p-0.5 bg-transparent'
-              }`}
-            >
-              <PurpleMoreGamesIcon className="w-6 h-6" />
-              {showMoreGamesPill && (
-                <span className="text-[11px] font-bold text-white whitespace-nowrap">
-                  More Games ↑
-                </span>
-              )}
-            </button>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <span className="text-[13px] font-bold text-white tabular-nums whitespace-nowrap">
-              {formatEtb(balance)} <span className="text-[11px] font-semibold">ETB</span>
-            </span>
-            <button
-              type="button"
-              onClick={onOpenChat}
-              aria-label="Open support chat"
-              className="w-7 h-7 rounded-full bg-[#2a2c2f] flex items-center justify-center text-white cursor-pointer"
-            >
-              <MessageCircle className="w-3.5 h-3.5 fill-white" />
-            </button>
-          </div>
-        </header>
-
-        <div className="flex-1 flex flex-col items-center justify-center px-4">
-          <div className="inline-flex flex-col items-center justify-center">
-            <div className="py-1">
-              <p className="text-[10px] font-bold tracking-[0.22em] text-[#6d6e71] uppercase leading-none">
-                Powered By
-              </p>
-            </div>
-            <div className="w-[152px] h-[48px] mb-3 flex items-center justify-center gap-2.5">
-              <SpribeDotSphere className="w-10 h-10 shrink-0" />
-              <div className="leading-none">
-                <p className="text-[26px] font-extrabold tracking-[0.06em] text-white">
-                  ZPLAY
-                </p>
-                <p className="text-[7px] font-semibold tracking-[0.14em] text-slate-400 uppercase mt-1">
-                  Provably Fair Engine
-                </p>
-              </div>
-            </div>
-            <div className="aviator-main-spinner" aria-label="Loading">
-              <div />
-              <div />
-              <div />
-            </div>
-          </div>
-        </div>
-
-        {renderLuckyJackpotFooter()}
-      </div>
-    );
-  }
-
-  // STAGE 3: Connection... screen right before joining live table
-  if (phase === 'connecting') {
-    return (
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label={`Connecting to ${game.title}`}
-        onPointerDown={() => aviatorSound.unlock()}
-        className="fixed inset-0 z-[70] bg-black text-slate-100 flex flex-col justify-between font-['Inter',sans-serif]"
-      >
-        <header className="h-[40px] px-2 sm:px-3 bg-[#1b1c1d] border-b border-[#252628] flex items-center justify-between shrink-0 gap-2">
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label="More Games - Back to Zplay"
-              className="cursor-pointer"
-            >
-              <PurpleMoreGamesIcon />
-            </button>
-            <AviatorWordmark color={brandColor} label={game.title} className="h-7 w-auto" />
-          </div>
-          <div className="flex items-center gap-2">
-            <span className="text-[14px] font-bold text-white tabular-nums whitespace-nowrap">
-              {formatEtb(balance)} <span className="text-[12px] font-semibold">ETB</span>
-            </span>
-            <span className="w-7 h-7 rounded-full bg-[#2a2c2f] flex items-center justify-center text-white">
-              <MessageCircle className="w-3.5 h-3.5 fill-white" />
-            </span>
-            <span className="w-7 h-7 rounded-full bg-[#2a2c2f] flex items-center justify-center text-white">
-              <Menu className="w-4 h-4" />
-            </span>
-          </div>
-        </header>
-
-        <div className="flex-1 flex items-center justify-center">
-          <p className="text-[16px] font-medium text-white tracking-wide animate-pulse">
-            Connection...
-          </p>
-        </div>
-
-        {renderLuckyJackpotFooter()}
-      </div>
-    );
-  }
-
   const renderBetPanel = (which: 1 | 2, panel: BetPanelState) => {
     const setter = which === 1 ? setPanel1 : setPanel2;
     const isFlyingWithBet = phase === 'flying' && panel.activeStake !== null;
@@ -1480,12 +1341,12 @@ function LiveCrashGameView({
     return (
       <div
         key={which}
-        className={`relative rounded-[12px] bg-[#1b1c1d] p-1.5 sm:p-2 space-y-1 sm:space-y-1.5 border transition-colors ${
+        className={`relative rounded-[14px] bg-[#1b1c1d] px-2.5 py-1.5 space-y-1.5 border transition-colors ${
           isFlyingWithBet
             ? 'border-[#d07206]'
             : panel.queuedForNext
             ? 'border-[#cb011a]'
-            : 'border-transparent'
+            : 'border-[#232528]/80'
         }`}
       >
         <div className="relative flex items-center justify-center">
@@ -1495,8 +1356,8 @@ function LiveCrashGameView({
                 key={m}
                 type="button"
                 onClick={() => setter((prev) => ({ ...prev, mode: m }))}
-                className={`px-6 py-0.5 rounded-full text-[11px] font-medium capitalize transition cursor-pointer ${
-                  panel.mode === m ? 'bg-[#2c2d30] text-white' : 'text-[#9ca3af] hover:text-white'
+                className={`px-8 sm:px-9 py-[3px] rounded-full text-[11.5px] font-medium capitalize leading-none transition cursor-pointer ${
+                  panel.mode === m ? 'bg-[#2c2d30] text-white' : 'text-[#7e838c] hover:text-white'
                 }`}
               >
                 {m}
@@ -1509,7 +1370,7 @@ function LiveCrashGameView({
               type="button"
               onClick={() => setShowSecondPanel(false)}
               aria-label="Hide second bet panel"
-              className="absolute right-0 w-6 h-6 rounded-full bg-[#26282a] hover:bg-[#34363a] text-[#9ca3af] hover:text-white flex items-center justify-center cursor-pointer"
+              className="absolute right-0 w-6 h-6 rounded-full bg-[#26282a] hover:bg-[#34363a] text-[#848992] hover:text-white flex items-center justify-center cursor-pointer"
             >
               <MinusSquare className="w-3.5 h-3.5" />
             </button>
@@ -1519,23 +1380,23 @@ function LiveCrashGameView({
               type="button"
               onClick={() => setShowSecondPanel(true)}
               aria-label="Show second bet panel"
-              className="absolute right-0 w-6 h-6 rounded-full bg-[#26282a] hover:bg-[#34363a] text-[#9ca3af] hover:text-white flex items-center justify-center cursor-pointer"
+              className="absolute right-0 w-6 h-6 rounded-full bg-[#26282a] hover:bg-[#34363a] text-[#848992] hover:text-white flex items-center justify-center cursor-pointer"
             >
               <PlusSquare className="w-3.5 h-3.5" />
             </button>
           )}
         </div>
 
-        <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.22fr)] gap-1.5 sm:gap-2 items-stretch">
+        <div className="grid grid-cols-[minmax(0,0.92fr)_minmax(0,1.15fr)] gap-2 items-stretch">
           <div className="min-w-0 flex flex-col justify-between gap-1">
-            <div className="h-[30px] rounded-full bg-[#0d0e0f] px-1 flex items-center gap-1 border border-[#2a2b2d]">
+            <div className="h-[30px] rounded-full bg-[#0d0e0f] px-1.5 flex items-center gap-1 border border-[#2a2b2d]">
               <button
                 type="button"
                 aria-label={`Decrease Bet ${which}`}
                 onClick={() => adjustAmount(which, -5)}
-                className="w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-[#2c2d30] hover:bg-[#3a3c40] text-slate-200 flex items-center justify-center cursor-pointer shrink-0"
+                className="w-[22px] h-[22px] rounded-full bg-[#2c2d30] hover:bg-[#3a3c40] text-[#b4b8c0] flex items-center justify-center cursor-pointer shrink-0"
               >
-                <Minus className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
+                <Minus className="w-3 h-3" />
               </button>
               <BetAmountInput
                 value={panel.amount}
@@ -1546,9 +1407,9 @@ function LiveCrashGameView({
                 type="button"
                 aria-label={`Increase Bet ${which}`}
                 onClick={() => adjustAmount(which, 5)}
-                className="w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-[#2c2d30] hover:bg-[#3a3c40] text-slate-200 flex items-center justify-center cursor-pointer shrink-0"
+                className="w-[22px] h-[22px] rounded-full bg-[#2c2d30] hover:bg-[#3a3c40] text-[#b4b8c0] flex items-center justify-center cursor-pointer shrink-0"
               >
-                <Plus className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
+                <Plus className="w-3 h-3" />
               </button>
             </div>
 
@@ -1558,7 +1419,7 @@ function LiveCrashGameView({
                   key={preset}
                   type="button"
                   onClick={() => setAmount(which, preset)}
-                  className="h-[22px] rounded-full bg-[#141516] hover:bg-[#232528] border border-[#232528] text-[11px] font-medium text-[#c0c4ca] hover:text-white tabular-nums transition cursor-pointer"
+                  className="h-[21px] rounded-full bg-[#141516] hover:bg-[#232528] border border-[#232528] text-[11px] font-medium text-[#7d828b] hover:text-white tabular-nums transition cursor-pointer"
                 >
                   {preset}
                 </button>
@@ -1571,20 +1432,20 @@ function LiveCrashGameView({
               <button
                 type="button"
                 onClick={() => handlePanelPrimaryClick(which)}
-                className="w-full min-h-[76px] sm:min-h-[82px] rounded-[14px] bg-[#d07206] hover:bg-[#de7b08] active:scale-[0.985] border border-[#f5cb86]/80 shadow-[inset_0_1px_0_rgba(255,255,255,0.4)] text-white flex flex-col items-center justify-center transition cursor-pointer"
+                className="w-full min-h-[72px] rounded-[14px] bg-[#d07206] hover:bg-[#de7b08] active:scale-[0.985] border border-[#f5cb86]/80 shadow-[inset_0_1px_0_rgba(255,255,255,0.4)] text-white flex flex-col items-center justify-center transition cursor-pointer"
               >
-                <span className="text-[15px] sm:text-[17px] font-medium leading-tight">Cash Out</span>
-                <span className="text-[16px] sm:text-[18px] font-semibold tabular-nums leading-tight mt-0.5">
-                  {formatEtb(potentialCash)} <span className="text-[12px] font-normal">ETB</span>
+                <span className="text-[16px] font-normal leading-tight">Cash Out</span>
+                <span className="text-[17px] font-normal tabular-nums leading-tight mt-0.5">
+                  {formatEtb(potentialCash)} <span className="text-[14px] font-normal">ETB</span>
                 </span>
               </button>
             ) : panel.queuedForNext ? (
               <button
                 type="button"
                 onClick={() => handlePanelPrimaryClick(which)}
-                className="w-full min-h-[76px] sm:min-h-[82px] rounded-[14px] bg-[#cb011a] hover:bg-[#dc0a24] active:scale-[0.985] border border-[#ff8a96]/75 shadow-[inset_0_1px_0_rgba(255,255,255,0.35)] text-white flex flex-col items-center justify-center transition cursor-pointer"
+                className="w-full min-h-[72px] rounded-[14px] bg-[#cb011a] hover:bg-[#dc0a24] active:scale-[0.985] border border-[#ff8a96]/75 shadow-[inset_0_1px_0_rgba(255,255,255,0.35)] text-white flex flex-col items-center justify-center transition cursor-pointer"
               >
-                <span className="text-[16px] sm:text-[17px] font-medium leading-tight">Cancel</span>
+                <span className="text-[16px] font-normal leading-tight">Cancel</span>
                 <span className="text-[10.5px] text-rose-100/90 mt-0.5">
                   {phase === 'waiting' ? 'Ready for takeoff' : 'Waiting for next round'}
                 </span>
@@ -1593,11 +1454,11 @@ function LiveCrashGameView({
               <button
                 type="button"
                 onClick={() => handlePanelPrimaryClick(which)}
-                className="w-full min-h-[76px] sm:min-h-[82px] rounded-[14px] bg-[#28a909] hover:bg-[#2db90b] active:scale-[0.985] border border-[#b2f1a2]/80 shadow-[inset_0_1px_0_rgba(255,255,255,0.45)] text-white flex flex-col items-center justify-center transition cursor-pointer"
+                className="w-full min-h-[72px] rounded-[14px] bg-[#28a909] hover:bg-[#2db90b] active:scale-[0.985] border border-[#9be888]/85 shadow-[inset_0_1px_0_rgba(255,255,255,0.45)] text-white flex flex-col items-center justify-center transition cursor-pointer"
               >
-                <span className="text-[16px] sm:text-[17px] font-medium leading-tight">Bet</span>
-                <span className="text-[17px] sm:text-[19px] font-semibold tabular-nums leading-tight mt-0.5">
-                  {formatEtb(panel.amount)} <span className="text-[12px] font-normal">ETB</span>
+                <span className="text-[17px] font-normal leading-tight">Bet</span>
+                <span className="text-[18px] font-normal tabular-nums leading-tight mt-0.5">
+                  {formatEtb(panel.amount)} <span className="text-[15px] font-normal">ETB</span>
                 </span>
               </button>
             )}
@@ -1681,6 +1542,149 @@ function LiveCrashGameView({
   };
 
   const idleBobY = phase === 'waiting' ? Math.sin(elapsedMs * 0.014) * 1.4 : 0;
+  const intro = resolveAviatorIntroStep(introElapsedMs);
+
+  // Full authentic Zplay -> SPRIBE splash -> Connection... launch flow (00:14 - 00:26 in video)
+  if (!useExternalFrame && intro.phase !== 'live') {
+    return (
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={`${game.title} loading`}
+        className="fixed inset-0 z-[70] bg-black text-slate-100 flex flex-col overflow-hidden font-['Inter',sans-serif]"
+      >
+        <LiveLogoFilterDefs />
+
+        {intro.phase === 'zplay-loading' && (
+          <div className="flex-1 bg-[#0b121c] flex flex-col">
+            <div className="h-[46px] px-3 bg-[#101b29] border-b border-white/5 flex items-center justify-between">
+              <div className="h-4 w-24 rounded-full bg-[#1d2b3d] animate-pulse" />
+              <div className="flex items-center gap-2">
+                <div className="h-5 w-16 rounded-full bg-[#1d2b3d] animate-pulse" />
+                <div className="h-6 w-6 rounded-full bg-[#1d2b3d] animate-pulse" />
+              </div>
+            </div>
+            <div className="py-2 text-center text-[11px] font-semibold text-white/75 border-b border-white/5">
+              31.12.2026 · GMT+3
+            </div>
+            <div className="flex-1 flex flex-col items-center justify-center gap-3 pb-16">
+              <div className="w-10 h-10 rounded-full border-[2.5px] border-[#27b952]/20 border-t-[#27b952] animate-spin" />
+            </div>
+          </div>
+        )}
+
+        {intro.phase === 'dark-handoff' && (
+          <div className="flex-1 bg-[#2b2c30]" />
+        )}
+
+        {(intro.phase === 'spribe-splash' || intro.phase === 'connecting') && (
+          <div className="flex-1 min-h-0 flex flex-col bg-black">
+            {/* Animated Top Header matching 00:19 - 00:26 */}
+            <header
+              className={`h-[42px] px-2.5 bg-[#1b1c1d] border-b border-[#242628] flex items-center justify-between shrink-0 gap-2 transition-opacity duration-300 ${
+                intro.headerVisible ? 'opacity-100' : 'opacity-0 pointer-events-none'
+              }`}
+            >
+              <div className="relative flex items-center gap-2 min-w-0">
+                <button
+                  type="button"
+                  onClick={onClose}
+                  aria-label="More Games - Back to Zplay"
+                  className={`inline-flex items-center gap-1.5 rounded-full transition-all duration-300 cursor-pointer shrink-0 ${
+                    intro.moreGamesExpanded
+                      ? 'bg-gradient-to-r from-[#7c3aed] to-[#9333ea] pr-3 pl-0.5 py-0.5 shadow-lg'
+                      : 'bg-transparent p-0'
+                  }`}
+                >
+                  <PurpleMoreGamesIcon className="w-[26px] h-[26px]" />
+                  {intro.moreGamesExpanded && (
+                    <span className="text-[12px] font-bold text-white whitespace-nowrap leading-none">
+                      More Games ↑
+                    </span>
+                  )}
+                </button>
+                {intro.showWordmark && (
+                  <AviatorWordmark
+                    color={brandColor}
+                    label={game.title}
+                    className="h-[21px] w-auto shrink-0"
+                  />
+                )}
+                {intro.phase === 'connecting' && !intro.moreGamesExpanded && (
+                  <svg
+                    viewBox="0 0 24 24"
+                    aria-hidden="true"
+                    className="pointer-events-none absolute left-[6px] top-[23px] w-5 h-5 text-white drop-shadow-[0_2px_6px_rgba(0,0,0,0.9)] animate-pulse"
+                    fill="currentColor"
+                  >
+                    <path d="M9 11.24V7.5C9 6.12 10.12 5 11.5 5S14 6.12 14 7.5v3.74c1.21-.81 2-2.18 2-3.74C16 5.01 13.99 3 11.5 3S7 5.01 7 7.5c0 1.56.79 2.93 2 3.74zm9.84 4.63-4.54-2.26c-.17-.07-.35-.11-.54-.11H13v-6c0-.83-.67-1.5-1.5-1.5S10 6.67 10 7.5v10.74l-3.43-.72c-.08-.01-.15-.03-.24-.03-.31 0-.59.13-.79.33l-.79.8 4.94 4.94c.27.27.65.44 1.06.44h6.79c.75 0 1.33-.55 1.44-1.28l.75-5.27c.01-.07.02-.14.02-.2 0-.62-.38-1.16-.91-1.38z" />
+                  </svg>
+                )}
+              </div>
+
+              <div
+                className={`flex items-center gap-1.5 sm:gap-2 shrink-0 transition-opacity duration-300 ${
+                  intro.showRightActions ? 'opacity-100' : 'opacity-0'
+                }`}
+              >
+                <span className="text-[13.5px] sm:text-[15px] font-bold text-white tabular-nums tracking-tight whitespace-nowrap mr-0.5">
+                  {formatEtb(balance)}{' '}
+                  <span className="text-[12px] sm:text-[14px] font-semibold text-white">ETB</span>
+                </span>
+                <button
+                  type="button"
+                  onClick={onOpenChat}
+                  aria-label="Open support chat"
+                  className="w-[27px] h-[27px] rounded-full bg-[#2a2c2f] flex items-center justify-center text-[#e2e4e9] cursor-pointer shrink-0"
+                >
+                  <MessageCircle className="w-3.5 h-3.5 fill-current" />
+                </button>
+                {intro.phase === 'connecting' && (
+                  <span
+                    aria-hidden="true"
+                    className="w-[27px] h-[27px] rounded-full bg-[#2a2c2f] flex items-center justify-center text-[#e2e4e9] shrink-0"
+                  >
+                    <Menu className="w-3.5 h-3.5" />
+                  </span>
+                )}
+              </div>
+            </header>
+
+            <div className="flex-1 flex flex-col items-center justify-center px-6">
+              {intro.phase === 'spribe-splash' ? (
+                <div className="flex flex-col items-center text-center gap-3">
+                  <span className="text-[10.5px] font-medium tracking-[0.14em] text-white/80 uppercase">
+                    POWERED BY
+                  </span>
+                  {isJetX ? (
+                    <div className="flex items-center gap-2.5">
+                      <SpribeDotSphere className="w-11 h-11" />
+                      <span className="text-[28px] font-black tracking-[0.06em] text-white">
+                        ZPLAY
+                      </span>
+                    </div>
+                  ) : (
+                    <SpribeOfficialLogo variant="splash" />
+                  )}
+                  <div className="aviator-main-spinner mt-1" aria-hidden="true">
+                    <div />
+                    <div />
+                    <div />
+                  </div>
+                </div>
+              ) : (
+                <p className="text-[16px] font-medium text-white tracking-wide">
+                  Connection...
+                </p>
+              )}
+            </div>
+          </div>
+        )}
+
+        {intro.footerVisible && renderLuckyJackpotFooter()}
+      </div>
+    );
+  }
 
   return (
     <div
@@ -1690,59 +1694,44 @@ function LiveCrashGameView({
       onPointerDown={() => aviatorSound.unlock()}
       className="fixed inset-0 z-[70] bg-[#0e0f10] text-slate-100 flex flex-col overflow-hidden font-['Inter',sans-serif]"
     >
-      {/* Game container sized strictly above the 44px RGS in-game panel (calc(100% - 44px)) */}
+      <LiveLogoFilterDefs />
+      {/* Game container sized strictly above the 40px RGS in-game panel */}
       <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
-      {/* Top Header Bar matched to URL --headerHeightDynamic: 40px */}
-      <header className="h-[40px] px-2 sm:px-3 bg-[#1b1c1d] border-b border-[#252628] flex items-center justify-between shrink-0 gap-1.5 sm:gap-2">
-        <div className="flex items-center gap-1 sm:gap-2 min-w-0">
+      {/* Top Header Bar matched to recording & StaticAviatorScreen */}
+      <header className="h-[42px] px-2.5 bg-[#1b1c1d] border-b border-[#242628] flex items-center justify-between shrink-0 gap-2">
+        <div className="flex items-center gap-2 min-w-0">
           <button
             type="button"
             onClick={onClose}
             aria-label="More Games - Back to Zplay"
             title="More Games (Back to Zplay)"
-            className="flex items-center shrink-0 cursor-pointer hover:brightness-110 transition"
+            className="rounded-full flex items-center shrink-0 cursor-pointer hover:brightness-110 transition"
           >
-            <PurpleMoreGamesIcon className="w-6 h-6 sm:w-7 sm:h-7" />
+            <PurpleMoreGamesIcon className="w-[26px] h-[26px]" />
           </button>
-          <AviatorWordmark color={brandColor} label={game.title} className="h-[22px] sm:h-7 w-auto shrink-0" />
+          <AviatorWordmark color={brandColor} label={game.title} className="h-[21px] w-auto shrink-0" />
         </div>
 
-        <div className="flex items-center gap-1 sm:gap-2 shrink-0">
-          <span className="text-[12.5px] sm:text-[15px] font-bold text-white tabular-nums tracking-tight whitespace-nowrap">
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <span className="text-[13.5px] sm:text-[15px] font-bold text-white tabular-nums tracking-tight whitespace-nowrap mr-0.5">
             {formatEtb(balance)}{' '}
-            <span className="text-[10.5px] sm:text-[13px] font-semibold text-white">ETB</span>
+            <span className="text-[12px] sm:text-[14px] font-semibold text-white">ETB</span>
           </span>
-          <button
-            type="button"
-            onClick={() => {
-              aviatorSound.unlock();
-              setSoundOn((v) => !v);
-            }}
-            aria-label={soundOn ? 'Mute music and sound' : 'Unmute music and sound'}
-            title={soundOn ? 'Mute music & sound' : 'Unmute music & sound'}
-            className="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-[#2a2c2f] hover:bg-[#383b40] flex items-center justify-center text-white cursor-pointer shrink-0"
-          >
-            {soundOn ? (
-              <Volume2 className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
-            ) : (
-              <VolumeX className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-slate-400" />
-            )}
-          </button>
           <button
             type="button"
             onClick={onOpenChat}
             aria-label="Open support chat"
-            className="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-[#2a2c2f] hover:bg-[#383b40] flex items-center justify-center text-white cursor-pointer shrink-0"
+            className="w-[27px] h-[27px] sm:w-[30px] sm:h-[30px] rounded-full bg-[#2a2c2f] hover:bg-[#383b40] flex items-center justify-center text-[#e2e4e9] cursor-pointer shrink-0"
           >
-            <MessageCircle className="w-3 h-3 sm:w-3.5 sm:h-3.5 fill-white" />
+            <MessageCircle className="w-3.5 h-3.5 sm:w-4 sm:h-4 fill-current" />
           </button>
           <button
             type="button"
             onClick={() => setMenuOpen((v) => !v)}
             aria-label="Game menu"
-            className="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-[#2a2c2f] hover:bg-[#383b40] flex items-center justify-center text-white cursor-pointer shrink-0"
+            className="w-[27px] h-[27px] sm:w-[30px] sm:h-[30px] rounded-full bg-[#2a2c2f] hover:bg-[#383b40] flex items-center justify-center text-[#e2e4e9] cursor-pointer shrink-0"
           >
-            <Menu className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+            <Menu className="w-3.5 h-3.5" />
           </button>
         </div>
       </header>
@@ -1829,8 +1818,8 @@ function LiveCrashGameView({
                   <AvatarCluster seed={roundSeed} size="sm" />
                   <p className="text-[11px] text-white font-semibold tabular-nums leading-none">
                     {phase === 'waiting'
-                      ? `${visibleSimBets.length}/${visibleSimBets.length}`
-                      : `${Math.max(0, visibleSimBets.length - cashedCount)}/${visibleSimBets.length}`}{' '}
+                      ? `${displayedTotalBets}/${displayedTotalBets}`
+                      : `${displayedActiveBets}/${totalBetsTarget}`}{' '}
                     <span className="text-[#9ca3af] font-normal">Bets</span>
                   </p>
                 </div>
@@ -1918,7 +1907,7 @@ function LiveCrashGameView({
                 Provably Fair Game
               </span>
               <span>
-                Powered by <strong className="text-white font-bold tracking-wide">ZPLAY</strong>
+                Powered by <strong className="text-white font-bold tracking-wide">SPRIBE</strong>
               </span>
             </button>
           </aside>
@@ -1926,13 +1915,13 @@ function LiveCrashGameView({
           {/* Desktop Right / Mobile Top: History Strip + Flight Canvas + Dual Bet Panels */}
           <main className="order-1 lg:order-2 lg:col-span-8 space-y-1 sm:space-y-1.5 min-w-0">
             {/* Compact Bare-Text Multiplier History Strip */}
-            <div className="relative flex items-center gap-1.5 px-1 h-[26px]">
+            <div className="relative flex items-center gap-1.5 px-1 h-[25px]">
               <div className="relative flex-1 min-w-0">
-                <div className="flex items-center gap-2 sm:gap-2.5 overflow-x-auto no-scrollbar leading-none pr-5">
+                <div className="flex items-center gap-2 sm:gap-2.5 overflow-x-auto no-scrollbar leading-[1.2] py-0.5 pr-5">
                   {history.slice(0, 14).map((val, idx) => (
                     <span
                       key={`${val}-${idx}`}
-                      className={`text-[11px] sm:text-[12px] font-bold tabular-nums leading-none shrink-0 ${getRealMultiplierColor(
+                      className={`text-[11px] sm:text-[12px] font-bold tabular-nums leading-[1.2] shrink-0 ${getRealMultiplierColor(
                         val
                       )}`}
                     >
@@ -1973,17 +1962,19 @@ function LiveCrashGameView({
               )}
             </div>
 
-            {/* Black Flight Canvas with Wide Bottom-Left Sunburst Rays & Dynamic Center Glow */}
-            <div className="relative rounded-[14px] overflow-hidden bg-black border border-[#242629] h-[218px] sm:h-[290px] lg:h-[360px] select-none">
-              {/* Wide sunburst rays anchored strictly at bottom-left corner */}
+            {/* Black Flight Canvas with Wide Bottom-Left Sunburst Rays & Official Partner Waiting Lockup */}
+            <div className="relative rounded-[14px] overflow-hidden bg-black border border-[#242629] h-[182px] sm:h-[260px] lg:h-[330px] select-none">
+              {/* Wide sunburst rays anchored strictly at bottom-left corner (holds angle on crash without snapping) */}
               <div
                 className="pointer-events-none absolute w-[260%] h-[260%] left-[-130%] bottom-[-130%] opacity-95 will-change-transform"
                 style={{
                   background:
-                    'repeating-conic-gradient(from 0deg at 50% 50%, #141517 0deg 7.5deg, #000000 7.5deg 15deg)',
+                    'repeating-conic-gradient(from 0deg at 50% 50%, #101113 0deg 6deg, #000000 6deg 12deg)',
                   transform:
                     phase === 'flying'
                       ? `rotate(${((elapsedMs * 0.015) % 360).toFixed(2)}deg) translateZ(0)`
+                      : phase === 'crashed'
+                      ? `rotate(${((freezeElapsedRef.current * 0.015) % 360).toFixed(2)}deg) translateZ(0)`
                       : 'translateZ(0)',
                 }}
               />
@@ -2007,9 +1998,9 @@ function LiveCrashGameView({
                 >
                   <defs>
                     <linearGradient id="realAviatorFill" x1="0%" y1="0%" x2="0%" y2="100%">
-                      <stop offset="0%" stopColor={brandColor} stopOpacity="0.68" />
-                      <stop offset="55%" stopColor={brandColor} stopOpacity="0.34" />
-                      <stop offset="100%" stopColor={brandColor} stopOpacity="0.16" />
+                      <stop offset="0%" stopColor={brandColor} stopOpacity="0.54" />
+                      <stop offset="55%" stopColor={brandColor} stopOpacity="0.28" />
+                      <stop offset="100%" stopColor={brandColor} stopOpacity="0.08" />
                     </linearGradient>
                   </defs>
                   <path
@@ -2020,21 +2011,21 @@ function LiveCrashGameView({
                     d={`M 0 240 Q ${coords.controlX} ${coords.controlY} ${coords.tipX} ${coords.tipY}`}
                     stroke={brandColor}
                     strokeOpacity="0.28"
-                    strokeWidth="10"
+                    strokeWidth="9"
                     strokeLinecap="round"
                     fill="none"
                   />
                   <path
                     d={`M 0 240 Q ${coords.controlX} ${coords.controlY} ${coords.tipX} ${coords.tipY}`}
                     stroke={brandColor}
-                    strokeWidth="4.4"
+                    strokeWidth="4"
                     strokeLinecap="round"
                     fill="none"
                   />
                 </svg>
               )}
 
-              {/* Red Biplane pinned pixel-flush at tail-base (15%, 96%) onto curve tip */}
+              {/* Red Biplane pinned at rear tail (8%, 82%) onto curve tip with natural climb angle */}
               {(phase === 'flying' || (phase === 'crashed' && flyOffProgress < 0.98)) && (
                 <div
                   className="absolute pointer-events-none z-10 will-change-[transform,opacity]"
@@ -2047,103 +2038,118 @@ function LiveCrashGameView({
                           ? Math.max(0, 1 - (flyOffProgress - 0.72) / 0.28)
                           : 1
                         : 1,
-                    transformOrigin: '15% 96%',
-                    transform: `translate3d(-15%, -96%, 0) translateY(${(
+                    transformOrigin: '8% 82%',
+                    transform: `translate3d(-8%, -82%, 0) translateY(${(
                       phase === 'flying' ? Math.sin(elapsedMs * 0.045) * 0.7 : 0
-                    ).toFixed(2)}px) rotate(${(9 + coords.pitchDeg * 0.65).toFixed(1)}deg)`,
+                    ).toFixed(2)}px) rotate(${(coords.pitchDeg * 0.85).toFixed(1)}deg)`,
                   }}
                 >
                   <RealAviatorPlane
                     accent={brandColor}
                     propellerPhase={elapsedMs * 0.075}
-                    className="w-[90px] sm:w-[118px] lg:w-[146px] drop-shadow-[0_0_18px_rgba(229,5,57,0.56)]"
+                    className="w-[92px] sm:w-[114px] lg:w-[136px] drop-shadow-[0_0_14px_rgba(229,5,57,0.48)]"
                   />
                 </div>
               )}
 
-              {/* Waiting screen parked plane tucked cleanly in bottom-left corner with natural nose-up stance */}
+              {/* Waiting screen parked plane tucked cleanly in bottom-left corner with gentle idle prop & breathing */}
               {phase === 'waiting' && (
                 <div
-                  className="absolute left-1.5 bottom-1.5 pointer-events-none z-10 will-change-transform"
-                  style={{ transform: `translate3d(0, ${idleBobY.toFixed(2)}px, 0) rotate(4deg)` }}
+                  className="absolute left-2 bottom-1 pointer-events-none z-10 will-change-transform"
+                  style={{ transform: `translate3d(0, ${idleBobY.toFixed(2)}px, 0) rotate(0deg)` }}
                 >
                   <RealAviatorPlane
                     accent={brandColor}
-                    propellerPhase={elapsedMs * 0.05}
-                    className="w-[74px] sm:w-[96px] lg:w-[116px]"
+                    propellerPhase={elapsedMs * 0.045}
+                    className="w-[90px] sm:w-[110px] lg:w-[126px]"
                   />
                 </div>
               )}
 
               {/* Centered Arena States */}
-              <div className="relative z-20 h-full flex flex-col items-center justify-center text-center px-3">
+              <div className="relative z-20 h-full flex flex-col items-center justify-center text-center px-3 pb-1">
                 {phase === 'waiting' && (
-                  <div className="flex flex-col items-center gap-1 sm:gap-1.5">
-                    {/* Reference-styled dual lockup: Bold italic white ZPLAY | red plane + Aviator */}
-                    <div className="flex items-center gap-2 sm:gap-2.5">
-                      <span className="text-[20px] sm:text-[26px] font-black italic tracking-[-0.04em] text-white leading-none">
-                        ZPLAY
-                      </span>
-                      <span className="h-5 sm:h-6 w-[1.5px] bg-white/45 rounded-full" />
-                      <div className="flex items-center gap-1">
-                        <RealAviatorPlane
-                          accent={brandColor}
-                          propellerPhase={0}
-                          className="w-6 sm:w-8"
-                        />
+                  <div className="flex flex-col items-center text-center scale-[0.92] sm:scale-100">
+                    {isJetX ? (
+                      <div className="flex items-center gap-2 sm:gap-2.5">
+                        <span className="text-[20px] sm:text-[26px] font-black italic tracking-[-0.04em] text-white leading-none">
+                          ZPLAY
+                        </span>
+                        <span className="h-5 sm:h-6 w-[1.5px] bg-white/45 rounded-full" />
                         <AviatorWordmark
                           color={brandColor}
                           label={game.title}
                           className="h-5 sm:h-7 w-auto"
                         />
                       </div>
-                    </div>
+                    ) : (
+                      <div className="flex items-center gap-2.5">
+                        <UfcOfficialLogo />
+                        <span className="h-[34px] w-[1px] bg-white/45 rounded-full" />
+                        <div className="flex flex-col items-center leading-none gap-0.5">
+                          <RealAviatorPlane
+                            accent={brandColor}
+                            propellerPhase={0}
+                            className="w-[42px] h-auto -rotate-[4deg]"
+                          />
+                          <AviatorWordmark
+                            color={brandColor}
+                            label={game.title}
+                            className="h-[15px] w-auto"
+                          />
+                        </div>
+                      </div>
+                    )}
 
-                    <p className="text-[10.5px] sm:text-[12.5px] font-extrabold tracking-[0.14em] text-white uppercase leading-none">
-                      Provably Fair
+                    <p className="mt-1 text-[10.5px] font-extrabold tracking-[0.06em] text-white uppercase leading-none">
+                      OFFICIAL PARTNERS
                     </p>
 
-                    {/* Shrinking bright red progress bar */}
-                    <div className="w-[184px] sm:w-[228px] h-[3.5px] rounded-full bg-[#3a3c40] overflow-hidden mt-0.5">
+                    {/* Shrinking bright red progress bar (5s countdown) */}
+                    <div className="w-[188px] sm:w-[228px] h-[3px] rounded-full bg-[#3a3c40] overflow-hidden mt-1.5">
                       <div
                         className="h-full bg-[#df062c] rounded-full"
                         style={{ width: `${Math.max(0, 100 - waitProgress)}%` }}
                       />
                     </div>
 
-                    {/* Reference-styled dark olive-green rounded badge card */}
-                    <div className="mt-1 px-4 sm:px-5 py-2 rounded-[10px] bg-gradient-to-b from-[#1a260d]/95 to-[#0f1607]/95 border border-[#619426] flex flex-col items-center gap-1.5 shadow-[0_6px_20px_rgba(0,0,0,0.65)]">
-                      <div className="flex items-center gap-1.5 sm:gap-2">
-                        <SpribeDotSphere className="w-5 h-5 sm:w-6 sm:h-6 shrink-0" />
-                        <span className="text-[14px] sm:text-[17px] font-extrabold tracking-[0.06em] text-white leading-none">
-                          ZPLAY
-                        </span>
-                      </div>
-                      <span className="inline-flex items-center gap-1.5 pl-2.5 pr-1 py-0.5 rounded-full border border-[#629e21] bg-black/55 text-[9.5px] sm:text-[10.5px] font-semibold text-white leading-none">
-                        Verified Fair
-                        <span className="w-3.5 h-3.5 rounded-full bg-[#28a909] flex items-center justify-center text-white">
-                          <Check className="w-2.5 h-2.5" strokeWidth={3.2} />
+                    {/* Dark olive-green SPRIBE Official Game badge card (00:17 in recording) */}
+                    <div className="mt-1.5 px-3 py-1 rounded-[10px] bg-gradient-to-b from-[#1e2912]/95 to-[#121909]/95 border border-[#5f9624] flex flex-col items-center gap-1 shadow-[0_6px_20px_rgba(0,0,0,0.65)]">
+                      {isJetX ? (
+                        <div className="flex items-center gap-1.5">
+                          <SpribeDotSphere className="w-5 h-5 shrink-0" />
+                          <span className="text-[14px] font-extrabold tracking-[0.06em] text-white leading-none">
+                            ZPLAY
+                          </span>
+                        </div>
+                      ) : (
+                        <SpribeOfficialLogo variant="card" />
+                      )}
+                      <span className="inline-flex items-center gap-1.5 pl-2.5 pr-1 py-[2px] rounded-full border border-[#6ca828] bg-[#121a08]/90 text-[10px] font-medium text-[#b5c4a8] leading-none">
+                        Official Game
+                        <span className="w-[14px] h-[14px] rounded-full bg-[#3ba60c] flex items-center justify-center text-white">
+                          <Check className="w-2.5 h-2.5" strokeWidth={3} />
                         </span>
                       </span>
-                      <span className="text-[9px] sm:text-[10px] text-white/80 leading-none">
-                        SHA-256 Engine
+                      <span className="text-[9.5px] font-normal text-[#b7c0af] leading-none">
+                        Since 2019
                       </span>
                     </div>
                   </div>
                 )}
 
                 {phase === 'flying' && (
-                  <p className="text-[48px] sm:text-[62px] lg:text-[74px] font-extrabold tracking-[-0.02em] text-white tabular-nums leading-none drop-shadow-[0_4px_22px_rgba(0,0,0,0.92)]">
+                  <p className="text-[44px] sm:text-[58px] lg:text-[70px] font-extrabold tracking-[-0.02em] text-white tabular-nums leading-none drop-shadow-[0_4px_22px_rgba(0,0,0,0.92)]">
                     {multiplier.toFixed(2)}x
                   </p>
                 )}
 
                 {phase === 'crashed' && (
                   <div className="space-y-0.5 animate-flew-away-pop">
-                    <p className="text-[15px] sm:text-[18px] font-medium uppercase tracking-[0.04em] text-white">
+                    <p className="text-[16px] sm:text-[19px] font-medium uppercase tracking-[0.04em] text-white">
                       FLEW AWAY!
                     </p>
-                    <p className="text-[46px] sm:text-[60px] lg:text-[70px] font-extrabold tracking-[-0.02em] text-[#df062c] tabular-nums leading-none drop-shadow-[0_0_22px_rgba(223,6,44,0.48)]">
+                    <p className="text-[44px] sm:text-[58px] lg:text-[70px] font-extrabold tracking-[-0.02em] text-[#df062c] tabular-nums leading-none drop-shadow-[0_0_22px_rgba(223,6,44,0.48)]">
                       {multiplier.toFixed(2)}x
                     </p>
                   </div>
@@ -2192,7 +2198,7 @@ function LiveCrashGameView({
 
             {/* Dual Independent Real-Style Bet Panels */}
             <div
-              className={`grid grid-cols-1 gap-1.5 ${
+              className={`grid grid-cols-1 gap-1 ${
                 showSecondPanel ? 'md:grid-cols-2' : 'md:grid-cols-1'
               }`}
             >

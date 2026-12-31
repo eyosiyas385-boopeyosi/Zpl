@@ -136,29 +136,28 @@ export function computeFlightCoords(
   flyOffProgress = 0
 ): FlightCoords {
   const t = Math.max(0, elapsedMs) / 1000;
-  const climbDuration = 6.5;
-  const wavePeriod = 7.4;
+  const climbDuration = 6.0;
+  const wavePeriod = 11.6;
 
   const evalPos = (sec: number): { x: number; y: number; progress: number } => {
     if (sec <= climbDuration) {
       const p = Math.min(1, Math.max(0, sec / climbDuration));
-      // Smooth ease-out takeoff matching video: sweeps behind 1.24x-1.44x, clears above 1.65x-1.72x
-      const easeX = 1 - Math.pow(1 - p, 1.35);
-      const easeY = 1 - Math.pow(1 - p, 1.65);
+      // Smooth ease-out climb matching video 1.00x (00:09) -> 1.65x peak (00:15)
+      const easeX = 1 - Math.pow(1 - p, 1.38);
+      const easeY = 1 - Math.pow(1 - p, 1.55);
       return {
-        x: 10 + easeX * 334,
-        y: 228 - easeY * 168,
+        x: 14 + easeX * 324,
+        y: 224 - easeY * 162,
         progress: p,
       };
     }
 
     const ct = sec - climbDuration;
     const wave = (1 - Math.cos((2 * Math.PI * ct) / wavePeriod)) * 0.5; // 0 (peak) -> 1 (trough) -> 0 (peak)
-    const subtleDrift = Math.sin((2 * Math.PI * ct) / (wavePeriod * 1.9)) * 4;
-    // Glides comfortably inside right side (x≈326..354) so larger plane nose never clips right edge
-    const x = 344 + Math.sin(ct * 0.45) * 10 - wave * 18;
-    // Iconic deep swoop with generous top headroom for the larger flying plane
-    const y = 60 + wave * 102 + subtleDrift;
+    const subtleDrift = Math.sin((2 * Math.PI * ct) / (wavePeriod * 1.75)) * 3;
+    // Sweeps between upper-right peak (y≈62) and gentle mid trough (y≈134) matching 1.80x..3.47x
+    const x = 338 + Math.sin(ct * 0.35) * 10 - wave * 14;
+    const y = 62 + wave * 72 + subtleDrift;
     return { x, y, progress: 1 };
   };
 
@@ -166,21 +165,21 @@ export function computeFlightCoords(
   const ahead = evalPos(t + 0.14);
   const dy = ahead.y - curr.y;
 
-  // Gentle velocity-linked nose tilt (near-horizontal glide matching video)
+  // Natural velocity-linked nose tilt (nose up on takeoff/ascent, slight dip into wave trough)
   const basePitch =
     t <= climbDuration
-      ? -3.5 + (t / climbDuration) * 2.5
-      : Math.max(-5.5, Math.min(5.0, dy * 0.65));
+      ? -3.2 + (t / climbDuration) * 2.2
+      : Math.max(-4.5, Math.min(4.8, dy * 1.4));
 
   const clampedFlyOff = Math.min(1, Math.max(0, flyOffProgress));
-  const flyEase = Math.pow(clampedFlyOff, 1.65);
-  const tipX = curr.x + flyEase * 340;
-  const tipY = curr.y - flyEase * 55;
+  const flyEase = Math.pow(clampedFlyOff, 1.38);
+  const tipX = curr.x + flyEase * 380;
+  const tipY = curr.y - flyEase * 72;
 
-  // Smooth concave sweep anchored at exact bottom-left corner (0, 240)
-  const controlX = tipX * 0.56;
-  const controlY = Math.max(tipY + 28, 238 - (1 - curr.y / 240) * 14);
-  const pitchDeg = basePitch - clampedFlyOff * 10;
+  // Smooth deep concave J-sweep anchored at exact bottom-left corner (0, 240)
+  const controlX = tipX * 0.68;
+  const controlY = Math.max(tipY + 32, 238 - (1 - curr.y / 240) * 6);
+  const pitchDeg = basePitch - clampedFlyOff * 13;
 
   return {
     tipX,
@@ -195,15 +194,113 @@ export function computeFlightCoords(
 
 /**
  * Progressive player arrival count during the 5-second waiting countdown,
- * matching real Aviator's live counter ramping up from 3 -> ~55 players.
+ * matching the video's live counter ramping smoothly from 19 -> target count.
  */
 export function countJoinedDuringWait(totalTarget: number, waitProgressPct: number): number {
-  const safeTarget = Math.max(3, Math.round(totalTarget));
+  const safeTarget = Math.max(19, Math.round(totalTarget));
   const frac = Math.min(1, Math.max(0, waitProgressPct / 100));
-  const eased = 1 - Math.pow(1 - frac, 1.35);
-  return Math.min(safeTarget, Math.max(3, Math.round(3 + (safeTarget - 3) * eased)));
+  const eased = 1 - Math.pow(1 - frac, 1.15);
+  return Math.min(safeTarget, Math.max(19, Math.round(19 + (safeTarget - 19) * eased)));
 }
 
 export function getInitialHistory(): number[] {
-  return [1.07, 11.16, 6.18, 21.37, 2.82, 62.08, 1.49, 1.06, 18.68, 1.0, 2.45, 7.81];
+  return [1.8, 1.33, 1.4, 1.49, 1.06, 18.68, 1.0, 2.97, 5.78, 2.32, 1.13, 3.57];
+}
+
+export type AviatorIntroPhase =
+  | 'zplay-loading'
+  | 'dark-handoff'
+  | 'spribe-splash'
+  | 'connecting'
+  | 'live';
+
+export interface AviatorIntroState {
+  phase: AviatorIntroPhase;
+  headerVisible: boolean;
+  moreGamesExpanded: boolean;
+  showRightActions: boolean;
+  showWordmark: boolean;
+  footerVisible: boolean;
+}
+
+export const AVIATOR_ZPLAY_LOADING_MS = 1000;
+export const AVIATOR_DARK_HANDOFF_MS = 650;
+export const AVIATOR_SPRIBE_SPLASH_MS = 4200;
+export const AVIATOR_CONNECTING_MS = 1550;
+export const AVIATOR_INTRO_TOTAL_MS =
+  AVIATOR_ZPLAY_LOADING_MS +
+  AVIATOR_DARK_HANDOFF_MS +
+  AVIATOR_SPRIBE_SPLASH_MS +
+  AVIATOR_CONNECTING_MS;
+
+/**
+ * Pure state machine for the Aviator launch sequence matching the recorded video:
+ * - 0..1000ms: Zplay shell + green spinner
+ * - 1000..1650ms: dark container handoff
+ * - 1650..5850ms: black SPRIBE splash + Lucky Jackpot footer; top bar appears at +1350ms,
+ *   "More Games ↑" pill & right icons expand at +2150ms
+ * - 5850..7400ms: "Connection..." screen; pill collapses back and Aviator wordmark reveals
+ * - 7400ms+: live waiting/flight table
+ */
+export function resolveAviatorIntroStep(elapsedMs: number): AviatorIntroState {
+  const t = Math.max(0, elapsedMs);
+  const tHandoff = AVIATOR_ZPLAY_LOADING_MS;
+  const tSplash = tHandoff + AVIATOR_DARK_HANDOFF_MS;
+  const tConnect = tSplash + AVIATOR_SPRIBE_SPLASH_MS;
+  const tLive = tConnect + AVIATOR_CONNECTING_MS;
+
+  if (t < tHandoff) {
+    return {
+      phase: 'zplay-loading',
+      headerVisible: false,
+      moreGamesExpanded: false,
+      showRightActions: false,
+      showWordmark: false,
+      footerVisible: false,
+    };
+  }
+
+  if (t < tSplash) {
+    return {
+      phase: 'dark-handoff',
+      headerVisible: false,
+      moreGamesExpanded: false,
+      showRightActions: false,
+      showWordmark: false,
+      footerVisible: false,
+    };
+  }
+
+  if (t < tConnect) {
+    const splashElapsed = t - tSplash;
+    return {
+      phase: 'spribe-splash',
+      headerVisible: splashElapsed >= 1350,
+      moreGamesExpanded: splashElapsed >= 2150,
+      showRightActions: splashElapsed >= 2150,
+      showWordmark: false,
+      footerVisible: true,
+    };
+  }
+
+  if (t < tLive) {
+    const connectElapsed = t - tConnect;
+    return {
+      phase: 'connecting',
+      headerVisible: true,
+      moreGamesExpanded: connectElapsed < 420,
+      showRightActions: true,
+      showWordmark: connectElapsed >= 420,
+      footerVisible: true,
+    };
+  }
+
+  return {
+    phase: 'live',
+    headerVisible: true,
+    moreGamesExpanded: false,
+    showRightActions: true,
+    showWordmark: true,
+    footerVisible: true,
+  };
 }

@@ -68,7 +68,7 @@ class AviatorServerEngine {
     {
       roundId: 'seed-1',
       roundNumber: 999,
-      crashPoint: 1.71,
+      crashPoint: 1.8,
       serverSeedHash: sha256Hex('demo-seed-999'),
       serverSeed: 'demo-seed-999',
       clientSeed: CLIENT_SEED,
@@ -78,7 +78,7 @@ class AviatorServerEngine {
     {
       roundId: 'seed-2',
       roundNumber: 998,
-      crashPoint: 2.35,
+      crashPoint: 1.33,
       serverSeedHash: sha256Hex('demo-seed-998'),
       serverSeed: 'demo-seed-998',
       clientSeed: CLIENT_SEED,
@@ -88,22 +88,52 @@ class AviatorServerEngine {
     {
       roundId: 'seed-3',
       roundNumber: 997,
-      crashPoint: 4.71,
+      crashPoint: 1.4,
       serverSeedHash: sha256Hex('demo-seed-997'),
       serverSeed: 'demo-seed-997',
       clientSeed: CLIENT_SEED,
       nonce: 997,
-      endedAt: new Date(Date.now() - 48000).toISOString(),
+      endedAt: new Date(Date.now() - 42000).toISOString(),
     },
     {
       roundId: 'seed-4',
       roundNumber: 996,
-      crashPoint: 11.16,
+      crashPoint: 1.49,
       serverSeedHash: sha256Hex('demo-seed-996'),
       serverSeed: 'demo-seed-996',
       clientSeed: CLIENT_SEED,
       nonce: 996,
-      endedAt: new Date(Date.now() - 75000).toISOString(),
+      endedAt: new Date(Date.now() - 56000).toISOString(),
+    },
+    {
+      roundId: 'seed-5',
+      roundNumber: 995,
+      crashPoint: 1.06,
+      serverSeedHash: sha256Hex('demo-seed-995'),
+      serverSeed: 'demo-seed-995',
+      clientSeed: CLIENT_SEED,
+      nonce: 995,
+      endedAt: new Date(Date.now() - 70000).toISOString(),
+    },
+    {
+      roundId: 'seed-6',
+      roundNumber: 994,
+      crashPoint: 18.68,
+      serverSeedHash: sha256Hex('demo-seed-994'),
+      serverSeed: 'demo-seed-994',
+      clientSeed: CLIENT_SEED,
+      nonce: 994,
+      endedAt: new Date(Date.now() - 88000).toISOString(),
+    },
+    {
+      roundId: 'seed-7',
+      roundNumber: 993,
+      crashPoint: 1.0,
+      serverSeedHash: sha256Hex('demo-seed-993'),
+      serverSeed: 'demo-seed-993',
+      clientSeed: CLIENT_SEED,
+      nonce: 993,
+      endedAt: new Date(Date.now() - 108000).toISOString(),
     },
   ];
   private timer: NodeJS.Timeout | null = null;
@@ -111,6 +141,26 @@ class AviatorServerEngine {
   start() {
     if (this.timer) return;
     this.timer = setInterval(() => this.tick(), 100);
+  }
+
+  /**
+   * When no live player bets are active, aligns the table to the start of a fresh waiting
+   * countdown so entering from Connection... always shows the full takeoff sequence.
+   */
+  prepareLaunchRound() {
+    if (this.activeBets.size > 0) return;
+    const now = Date.now();
+    const elapsed = now - this.phaseStartedAt;
+    if (this.phase === 'waiting' && WAIT_MS - elapsed >= 3800) {
+      return;
+    }
+    this.roundNumber += 1;
+    this.roundId = crypto.randomUUID();
+    this.serverSeed = crypto.randomBytes(32).toString('hex');
+    this.serverSeedHash = sha256Hex(this.serverSeed);
+    this.crashPoint = computeProvablyFairCrash(this.serverSeed, CLIENT_SEED, this.roundNumber);
+    this.phase = 'waiting';
+    this.phaseStartedAt = now;
   }
 
   private betKey(userId: string, panel: 1 | 2) {
