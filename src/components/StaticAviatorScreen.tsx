@@ -94,13 +94,13 @@ function PurpleWheelIcon() {
 
 function SpribeOfficialLogo() {
   return (
-    <div className="w-[108px] h-[34px] overflow-hidden flex items-center justify-center shrink-0">
+    <div className="w-[96px] h-[29px] overflow-hidden flex items-center justify-center shrink-0">
       <img
         src="/assets/aistudio/career_ce1aed6d.png"
         alt="SPRIBE"
         draggable={false}
         style={{ filter: 'url(#staticSpribeWhiteInk)' }}
-        className="h-[88px] w-auto max-w-none select-none pointer-events-none"
+        className="h-[74px] w-auto max-w-none select-none pointer-events-none"
       />
     </div>
   );
@@ -108,13 +108,13 @@ function SpribeOfficialLogo() {
 
 function UfcOfficialLogo() {
   return (
-    <div className="w-[96px] h-[34px] overflow-hidden flex items-center justify-center shrink-0">
+    <div className="w-[82px] h-[28px] overflow-hidden flex items-center justify-center shrink-0">
       <img
         src="/assets/aistudio/images__2__1c15e2c6.jpeg"
         alt="UFC"
         draggable={false}
         style={{ filter: 'url(#staticUfcRedInk)' }}
-        className="h-[52px] w-auto max-w-none select-none pointer-events-none"
+        className="h-[44px] w-auto max-w-none select-none pointer-events-none"
       />
     </div>
   );
@@ -310,7 +310,7 @@ export function StaticAviatorScreen({ onClose, onOpenChat }: StaticAviatorScreen
           </div>
 
           {/* Static Black Sunburst Stage */}
-          <div className="relative rounded-[16px] overflow-hidden bg-black border border-[#242629] h-[222px] select-none shrink-0">
+          <div className="relative rounded-[16px] overflow-hidden bg-black border border-[#242629] h-[218px] select-none shrink-0">
             {/* Static bottom-left sunburst rays */}
             <div
               aria-hidden="true"
@@ -322,43 +322,43 @@ export function StaticAviatorScreen({ onClose, onOpenChat }: StaticAviatorScreen
             />
 
             {/* Static Parked Red Biplane (bottom-left) */}
-            <AviatorOfficialPlane className="absolute left-1.5 bottom-1.5 w-[96px] h-auto z-10 rotate-[2deg]" />
+            <AviatorOfficialPlane className="absolute left-1 bottom-1 w-[106px] h-auto z-10 rotate-[2deg]" />
 
             {/* Centered Static Lockup */}
             <div className="relative z-20 h-full flex flex-col items-center justify-center text-center px-3 pb-1">
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-2.5">
                 <UfcOfficialLogo />
-                <span className="h-[46px] w-[1px] bg-white/45 rounded-full" />
+                <span className="h-[38px] w-[1px] bg-white/45 rounded-full" />
                 <div className="flex flex-col items-center leading-none gap-0.5">
-                  <AviatorOfficialPlane className="w-[54px] h-auto -rotate-[4deg]" />
+                  <AviatorOfficialPlane className="w-[46px] h-auto -rotate-[4deg]" />
                   <img
                     src="/assets/zplay/aviator_wordmark.png"
                     alt="Aviator"
                     draggable={false}
-                    className="h-[19px] w-auto object-contain select-none"
+                    className="h-[16px] w-auto object-contain select-none"
                   />
                 </div>
               </div>
 
-              <p className="mt-1.5 text-[12.5px] font-extrabold tracking-[0.07em] text-white uppercase leading-none">
+              <p className="mt-1 text-[11px] font-extrabold tracking-[0.06em] text-white uppercase leading-none">
                 OFFICIAL PARTNERS
               </p>
 
               {/* Static Red Progress Bar (44%) */}
-              <div className="w-[228px] h-[3.5px] rounded-full bg-[#3a3c40] overflow-hidden mt-2">
+              <div className="w-[198px] h-[3px] rounded-full bg-[#3a3c40] overflow-hidden mt-1.5">
                 <div className="h-full w-[44%] bg-[#df062c] rounded-full" />
               </div>
 
               {/* Static Olive-Green Badge Card */}
-              <div className="mt-2 px-4 py-2 rounded-[11px] bg-gradient-to-b from-[#1e2912]/95 to-[#121909]/95 border border-[#5f9624] flex flex-col items-center gap-1.5 shadow-[0_6px_20px_rgba(0,0,0,0.65)]">
+              <div className="mt-2 px-3.5 py-1.5 rounded-[10px] bg-gradient-to-b from-[#1e2912]/95 to-[#121909]/95 border border-[#5f9624] flex flex-col items-center gap-1 shadow-[0_6px_20px_rgba(0,0,0,0.65)]">
                 <SpribeOfficialLogo />
-                <span className="inline-flex items-center gap-2 pl-3 pr-1 py-[3px] rounded-full border border-[#6ca828] bg-[#121a08]/90 text-[11px] font-medium text-[#b5c4a8] leading-none">
+                <span className="inline-flex items-center gap-1.5 pl-2.5 pr-1 py-[2.5px] rounded-full border border-[#6ca828] bg-[#121a08]/90 text-[10px] font-medium text-[#b5c4a8] leading-none">
                   Official Game
-                  <span className="w-[17px] h-[17px] rounded-full bg-[#3ba60c] flex items-center justify-center text-white">
+                  <span className="w-[15px] h-[15px] rounded-full bg-[#3ba60c] flex items-center justify-center text-white">
                     <Check className="w-2.5 h-2.5" strokeWidth={3} />
                   </span>
                 </span>
-                <span className="text-[10.5px] font-normal text-[#b7c0af] leading-none">
+                <span className="text-[9.5px] font-normal text-[#b7c0af] leading-none">
                   Since 2019
                 </span>
               </div>
