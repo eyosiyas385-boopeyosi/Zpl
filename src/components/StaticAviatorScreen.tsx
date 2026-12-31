@@ -26,87 +26,109 @@ const STATIC_HISTORY: Array<{ label: string; colorClass: string }> = [
 
 const PRESETS = ['16', '40', '80', '400'];
 
-const DOT_MATRIX_S = [
-  '0001111000',
-  '0011111100',
-  '0111001100',
-  '0111000000',
-  '0011110000',
-  '0000111100',
-  '0000001110',
-  '0110001110',
-  '0011111100',
-  '0001111000',
-];
+function LogoFilterDefs() {
+  return (
+    <svg className="sr-only w-0 h-0" aria-hidden="true">
+      <defs>
+        <filter id="staticSpribeWhiteInk" colorInterpolationFilters="sRGB">
+          <feColorMatrix
+            type="matrix"
+            values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  -0.45 -0.45 -0.45 1.15 0"
+          />
+        </filter>
+        <filter id="staticUfcRedInk" colorInterpolationFilters="sRGB">
+          <feColorMatrix
+            type="matrix"
+            values="0.96 0 0 0 0  0 0.22 0 0 0  0 0 0.22 0 0  1.6 -1.9 0 0 -0.12"
+          />
+        </filter>
+        <filter id="staticAviatorPlaneRed" colorInterpolationFilters="sRGB">
+          <feColorMatrix
+            type="matrix"
+            values="1.06 0 0 0 0  0 0.3 0 0 0  0 0 0.5 0 0  2.6 -2.8 0 0 -0.24"
+          />
+        </filter>
+      </defs>
+    </svg>
+  );
+}
 
 function PurpleWheelIcon() {
+  const sectors = [0, 45, 90, 135, 180, 225, 270, 315];
   return (
     <svg viewBox="0 0 36 36" className="w-[30px] h-[30px] shrink-0" aria-hidden="true">
       <defs>
-        <linearGradient id="aviatorWheelGrad" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#c084fc" />
-          <stop offset="55%" stopColor="#7e22ce" />
-          <stop offset="100%" stopColor="#581c87" />
+        <linearGradient id="aviatorWheelRing" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="#d8b4fe" />
+          <stop offset="50%" stopColor="#8b5cf6" />
+          <stop offset="100%" stopColor="#5b21b6" />
         </linearGradient>
+        <radialGradient id="aviatorHubGrad" cx="42%" cy="36%" r="65%">
+          <stop offset="0%" stopColor="#ffffff" />
+          <stop offset="100%" stopColor="#ede9fe" />
+        </radialGradient>
       </defs>
-      <circle cx="18" cy="18" r="17" fill="url(#aviatorWheelGrad)" />
-      <circle
-        cx="18"
-        cy="18"
-        r="12.5"
-        fill="none"
-        stroke="#f3e8ff"
-        strokeWidth="4.2"
-        strokeDasharray="4.9 4.9"
-        opacity="0.92"
-      />
-      <circle cx="18" cy="18" r="8.2" fill="#f8fafc" />
-      <path
-        d="M15.2 15.2 L20.8 20.8 M20.8 15.2 L15.2 20.8"
-        stroke="#7e22ce"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-      />
-    </svg>
-  );
-}
-
-function SpribeStaticSphere() {
-  const dots: Array<{ cx: number; cy: number; r: number; o: number }> = [];
-  for (let row = 0; row < 10; row++) {
-    for (let col = 0; col < 10; col++) {
-      const dx = col - 4.5;
-      const dy = row - 4.5;
-      const dist = Math.sqrt(dx * dx + dy * dy);
-      if (dist <= 4.75) {
-        const active = DOT_MATRIX_S[row][col] === '1';
-        dots.push({
-          cx: 6 + col * 3.2,
-          cy: 6 + row * 3.2,
-          r: active ? 1.45 : Math.max(0.55, 0.95 - dist * 0.1),
-          o: active ? 1 : Math.max(0.18, 0.42 - dist * 0.05),
-        });
-      }
-    }
-  }
-  return (
-    <svg viewBox="0 0 40 40" className="w-7 h-7 shrink-0" aria-hidden="true">
-      {dots.map((d, i) => (
-        <circle key={i} cx={d.cx} cy={d.cy} r={d.r} fill="#ffffff" fillOpacity={d.o} />
-      ))}
-    </svg>
-  );
-}
-
-function UfcGeometricWordmark() {
-  return (
-    <svg viewBox="0 0 92 32" className="h-[31px] w-auto shrink-0" aria-label="UFC">
-      <g transform="translate(11, 2) skewX(-14)" fill="#d1112e">
-        <path d="M0 0 H7 V20.2 C7 21.8 8.2 22.4 11.6 22.4 C15 22.4 16.2 21.8 16.2 20.2 V0 H23.2 V20.8 C23.2 25.8 19.4 28 11.6 28 C3.8 28 0 25.8 0 20.8 Z" />
-        <path d="M28 0 H50.5 L48.8 5.6 H35 V11.2 H46.8 L45.2 16.5 H35 V28 H28 Z" />
-        <path d="M76 6.8 L73.5 1.8 C71 0.5 68.2 0 64.5 0 C56.6 0 53 4.6 53 14 C53 23.4 56.6 28 64.5 28 C68.4 28 71.6 27.2 74 25.8 L76 20.5 C73.2 22 70.2 22.4 65 22.4 C61.2 22.4 59.8 20.4 59.8 14 C59.8 7.6 61.2 5.6 65 5.6 C69.8 5.6 72.8 6 76 6.8 Z" />
+      <circle cx="18" cy="18" r="17.2" fill="url(#aviatorWheelRing)" />
+      <circle cx="18" cy="18" r="15.4" fill="#6d28d9" />
+      <g>
+        {sectors.map((deg, i) => (
+          <path
+            key={deg}
+            d="M18 18 L18 2.6 A15.4 15.4 0 0 1 28.89 7.11 Z"
+            fill={i % 2 === 0 ? '#f5f3ff' : '#7c3aed'}
+            fillOpacity={i % 2 === 0 ? 0.94 : 0.96}
+            transform={`rotate(${deg - 22.5} 18 18)`}
+          />
+        ))}
       </g>
+      <circle cx="18" cy="18" r="15.4" fill="none" stroke="#c084fc" strokeWidth="1" opacity="0.7" />
+      <circle cx="18" cy="18" r="8.6" fill="url(#aviatorHubGrad)" stroke="#7c3aed" strokeWidth="0.9" />
+      <g transform="rotate(45 18 18)" fill="#9333ea" opacity="0.72">
+        <rect x="16.5" y="11.8" width="3" height="12.4" rx="1.5" />
+        <rect x="11.8" y="16.5" width="12.4" height="3" rx="1.5" />
+      </g>
+      <circle cx="18" cy="18" r="2.2" fill="#f5f3ff" />
     </svg>
+  );
+}
+
+function SpribeOfficialLogo() {
+  return (
+    <div className="w-[108px] h-[34px] overflow-hidden flex items-center justify-center shrink-0">
+      <img
+        src="/assets/aistudio/career_ce1aed6d.png"
+        alt="SPRIBE"
+        draggable={false}
+        style={{ filter: 'url(#staticSpribeWhiteInk)' }}
+        className="h-[88px] w-auto max-w-none select-none pointer-events-none"
+      />
+    </div>
+  );
+}
+
+function UfcOfficialLogo() {
+  return (
+    <div className="w-[96px] h-[34px] overflow-hidden flex items-center justify-center shrink-0">
+      <img
+        src="/assets/aistudio/images__2__1c15e2c6.jpeg"
+        alt="UFC"
+        draggable={false}
+        style={{ filter: 'url(#staticUfcRedInk)' }}
+        className="h-[52px] w-auto max-w-none select-none pointer-events-none"
+      />
+    </div>
+  );
+}
+
+function AviatorOfficialPlane({ className = '' }: { className?: string }) {
+  return (
+    <img
+      src="/assets/aistudio/1798692879344_a2f1c95b.jpg"
+      alt="Aviator aircraft"
+      draggable={false}
+      style={{ filter: 'url(#staticAviatorPlaneRed)' }}
+      className={`object-contain select-none pointer-events-none ${className}`}
+    />
   );
 }
 
@@ -217,6 +239,8 @@ export function StaticAviatorScreen({ onClose, onOpenChat }: StaticAviatorScreen
       aria-label="Aviator"
       className="fixed inset-0 z-[70] bg-[#0e0f10] text-slate-100 flex flex-col overflow-hidden font-['Inter',sans-serif]"
     >
+      <LogoFilterDefs />
+
       {/* Top Game Header */}
       <header className="h-[46px] px-3 bg-[#1b1c1d] border-b border-[#242628] flex items-center justify-between shrink-0">
         <div className="flex items-center gap-2.5 shrink-0">
@@ -298,26 +322,15 @@ export function StaticAviatorScreen({ onClose, onOpenChat }: StaticAviatorScreen
             />
 
             {/* Static Parked Red Biplane (bottom-left) */}
-            <img
-              src="/assets/zplay/aviator_plane.png"
-              alt="Aviator aircraft"
-              draggable={false}
-              className="pointer-events-none absolute left-2 bottom-2 w-[90px] h-auto z-10 rotate-[3deg]"
-            />
+            <AviatorOfficialPlane className="absolute left-1.5 bottom-1.5 w-[96px] h-auto z-10 rotate-[2deg]" />
 
             {/* Centered Static Lockup */}
             <div className="relative z-20 h-full flex flex-col items-center justify-center text-center px-3 pb-1">
-              <div className="flex items-center gap-3.5">
-                <UfcGeometricWordmark />
-                <span className="h-[44px] w-[1px] bg-white/45 rounded-full" />
+              <div className="flex items-center gap-3">
+                <UfcOfficialLogo />
+                <span className="h-[46px] w-[1px] bg-white/45 rounded-full" />
                 <div className="flex flex-col items-center leading-none gap-0.5">
-                  <img
-                    src="/assets/zplay/aviator_plane.png"
-                    alt=""
-                    aria-hidden="true"
-                    draggable={false}
-                    className="w-[50px] h-auto -rotate-[4deg]"
-                  />
+                  <AviatorOfficialPlane className="w-[54px] h-auto -rotate-[4deg]" />
                   <img
                     src="/assets/zplay/aviator_wordmark.png"
                     alt="Aviator"
@@ -337,20 +350,15 @@ export function StaticAviatorScreen({ onClose, onOpenChat }: StaticAviatorScreen
               </div>
 
               {/* Static Olive-Green Badge Card */}
-              <div className="mt-2 px-3.5 py-2 rounded-[10px] bg-gradient-to-b from-[#1e2b10]/95 to-[#101607]/95 border border-[#619426] flex flex-col items-center gap-1.5 shadow-[0_6px_20px_rgba(0,0,0,0.65)]">
-                <div className="flex items-center gap-2">
-                  <SpribeStaticSphere />
-                  <span className="text-[17px] font-extrabold tracking-[0.05em] text-white leading-none">
-                    SPRIBE
-                  </span>
-                </div>
-                <span className="inline-flex items-center gap-2 pl-2.5 pr-1 py-0.5 rounded-full border border-[#629e21] bg-black/50 text-[10.5px] font-semibold text-[#eaf5d8] leading-none">
+              <div className="mt-2 px-4 py-2 rounded-[11px] bg-gradient-to-b from-[#1e2912]/95 to-[#121909]/95 border border-[#5f9624] flex flex-col items-center gap-1.5 shadow-[0_6px_20px_rgba(0,0,0,0.65)]">
+                <SpribeOfficialLogo />
+                <span className="inline-flex items-center gap-2 pl-3 pr-1 py-[3px] rounded-full border border-[#6ca828] bg-[#121a08]/90 text-[11px] font-medium text-[#b5c4a8] leading-none">
                   Official Game
-                  <span className="w-4 h-4 rounded-full bg-[#28a909] flex items-center justify-center text-white">
+                  <span className="w-[17px] h-[17px] rounded-full bg-[#3ba60c] flex items-center justify-center text-white">
                     <Check className="w-2.5 h-2.5" strokeWidth={3} />
                   </span>
                 </span>
-                <span className="text-[10px] text-white/85 leading-none">
+                <span className="text-[10.5px] font-normal text-[#b7c0af] leading-none">
                   Since 2019
                 </span>
               </div>

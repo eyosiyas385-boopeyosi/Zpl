@@ -234,10 +234,21 @@ function RealAviatorPlane({
   const bladeScaleY = 0.9 + Math.cos(propellerPhase * 0.85) * 0.1;
   return (
     <span className={`relative inline-block select-none ${className}`}>
+      <svg className="sr-only w-0 h-0" aria-hidden="true">
+        <defs>
+          <filter id="liveAviatorPlaneRed" colorInterpolationFilters="sRGB">
+            <feColorMatrix
+              type="matrix"
+              values="1.06 0 0 0 0  0 0.3 0 0 0  0 0 0.5 0 0  2.6 -2.8 0 0 -0.24"
+            />
+          </filter>
+        </defs>
+      </svg>
       <img
-        src="/assets/zplay/aviator_plane.png"
+        src="/assets/aistudio/1798692879344_a2f1c95b.jpg"
         alt="Aviator aircraft"
         draggable={false}
+        style={{ filter: 'url(#liveAviatorPlaneRed)' }}
         className="w-full h-auto block"
       />
       {propellerPhase > 0 && (
