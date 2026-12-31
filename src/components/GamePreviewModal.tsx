@@ -28,7 +28,9 @@ export function GamePreviewModal({
         '/assets/zplay/aviator_wordmark.png',
         '/assets/aistudio/career_ce1aed6d.png',
         '/assets/aistudio/images__2__1c15e2c6.jpeg',
-        '/assets/aistudio/1798692879344_a2f1c95b.jpg',
+        '/assets/aviator-plane-cutout.png',
+        '/assets/aviator-plane-body.png',
+        '/assets/aviator-plane-prop.png',
       ].forEach((src) => {
         const img = new Image();
         img.src = src;

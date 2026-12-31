@@ -123,10 +123,9 @@ function UfcOfficialLogo() {
 function AviatorOfficialPlane({ className = '' }: { className?: string }) {
   return (
     <img
-      src="/assets/aistudio/1798692879344_a2f1c95b.jpg"
+      src="/assets/aviator-plane-cutout.png"
       alt="Aviator aircraft"
       draggable={false}
-      style={{ filter: 'url(#staticAviatorPlaneRed)' }}
       className={`object-contain select-none pointer-events-none ${className}`}
     />
   );
@@ -311,13 +310,17 @@ export function StaticAviatorScreen({ onClose, onOpenChat }: StaticAviatorScreen
 
           {/* Static Black Sunburst Stage */}
           <div className="relative rounded-[16px] overflow-hidden bg-black border border-[#242629] h-[218px] select-none shrink-0">
-            {/* Static bottom-left sunburst rays */}
+            {/* Static bottom-left sunburst rays (full-canvas coverage, matches video 10° period) */}
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute w-[260%] h-[260%] left-[-130%] bottom-[-130%]"
+              className="pointer-events-none absolute"
               style={{
+                width: '280vmax',
+                height: '280vmax',
+                left: '-140vmax',
+                bottom: '-140vmax',
                 background:
-                  'repeating-conic-gradient(from 0deg at 50% 50%, #101113 0deg 6deg, #000000 6deg 12deg)',
+                  'repeating-conic-gradient(from 0deg at 50% 50%, #0d0d0f 0deg 5deg, #000000 5deg 10deg)',
               }}
             />
 
